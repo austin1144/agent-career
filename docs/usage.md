@@ -31,7 +31,7 @@ Run every command from the project folder (the one containing
    separately. `.env` is excluded from Git.
 
 Listing claims, approving claims, and running the tests work without a key.
-`analyze-jd`, `match`, and `draft` call Claude and need one.
+`analyze-jd`, `match`, `draft`, and `review` call Claude and need one.
 
 ## Where your files go
 
@@ -44,6 +44,7 @@ Everything personal lives under `data/private/`, which is excluded from Git.
 | `data/private/jobs/<name>.requirements.json` | The analysed requirements | `analyze-jd` |
 | `data/private/jobs/<name>.match.json` | The match report | `match` |
 | `data/private/jobs/<name>/` | `draft.json`, `resume.md`, `cover_letter.md` | `draft` |
+| `data/private/jobs/<name>/` | One draft, resume, cover letter, and review per version, plus `review_result.json` | `review` |
 
 `<name>` is a short label you choose for the application, such as `acme-po`.
 The examples below use it.
@@ -141,9 +142,39 @@ A draft is only written if it passes the code checks. If the Writer cannot
 produce a passing draft in three attempts, the command says so and lists what
 failed.
 
-Read the draft critically before using it. The checks catch unsupported
-numbers and inflated ownership; they do not judge whether the document is
-persuasive or complete. The review step that does is not built yet.
+The checks catch unsupported numbers and inflated ownership. They do not judge
+whether the document is persuasive or complete; the next step does.
+
+### 6. Review and revise
+
+```shell
+uv run agent-career review \
+  data/private/jobs/acme-po.requirements.json \
+  data/private/jobs/acme-po.match.json \
+  --dir data/private/jobs/acme-po
+```
+
+Pass the same `--track` you used for the draft, if any.
+
+The Critical Reviewer reads the draft as a sceptical hiring manager and the
+Writer revises, at most twice. The command ends with one of four outcomes:
+
+| Outcome | Meaning | What you do |
+|---|---|---|
+| `passed` | The Reviewer has nothing left to change | Read the latest version |
+| `needs_user_evidence` | A line can only improve with a fact that is not on record | Answer the questions shown: add the facts to your profile, approve them, then draft and review again |
+| `revision_limit_reached` | Findings remain after two revisions | Read the remaining findings; usually the claims behind those lines are too thin |
+| `failed_code_checks` | The draft breaks a hard rule, for example after a manual edit | Fix the listed problems or draft again |
+
+Every version is kept in the folder so you can compare them:
+
+- `resume.v1.md`, `cover_letter.v1.md`, `draft.v1.json`: the draft you started
+  from; `v2` and `v3` are the revisions.
+- `review.v1.json`: the Reviewer's findings on that version.
+- `review_result.json`: the whole run, including any questions for you.
+
+A review that passes is not an approval. Read the final version yourself
+before you use it.
 
 ## Apply for more than one job function
 
@@ -212,12 +243,15 @@ The profile is a JSON file you edit by hand for now.
 | `agent-career claims` | List claims and approval status | No |
 | `agent-career approve ID [ID ...]` or `--all` | Approve claims as written | No |
 | `agent-career draft REQUIREMENTS MATCH --out-dir DIR [--track ID]` | Draft resume and cover letter | Yes |
+| `agent-career review REQUIREMENTS MATCH --dir DIR [--track ID]` | Review the draft and revise it, at most twice | Yes |
 
 `match`, `claims`, `approve`, and `draft` read `data/private/profile.json`
 unless you pass `--profile`.
 
 Set `AGENT_CAREER_MODEL` to use a different model, for example
-`anthropic:claude-sonnet-5-5`. The default is `anthropic:claude-opus-5-5`.
+`anthropic:claude-sonnet-5-5`. The default is `anthropic:claude-opus-5-5`. Set
+`AGENT_CAREER_REVIEWER_MODEL` to give the Reviewer a different model from the
+Writer.
 
 ## When something goes wrong
 

@@ -44,8 +44,12 @@ flowchart TD
     WC -- no, retry --> W
     WC -- yes --> D[/Draft resume<br/>and cover letter/]
 
-    D --> V[5. Critical Reviewer<br/>planned]
-    V --> H2[6. You approve the final version<br/>planned]
+    D --> V[5. Critical Reviewer<br/>model, sees draft and cited claims]
+    V --> VC{Findings?}
+    VC -- rewrite, at most twice --> W
+    VC -- a fact is missing --> Q[You answer a question<br/>and add it to the profile]
+    Q --> P
+    VC -- none --> H2[6. You approve the final version<br/>planned]
     H2 --> E[7. Export and interview preparation<br/>planned]
 ```
 
@@ -56,7 +60,7 @@ flowchart TD
 | 2. Match evidence | Evidence Matcher (model with tools) | Requirements, profile | Match report | Built |
 | 3. Approve claims | You | Match report | Approved claims in the profile | Built |
 | 4. Draft | Writer (model) | Requirements, match report, approved claims | Resume and cover letter | Built |
-| 5. Review | Critical Reviewer (model) | Draft, requirements, cited evidence | Findings | Planned |
+| 5. Review and revise | Critical Reviewer and Writer (models), loop run by code | Draft, requirements, cited claims | Findings, revised versions, questions for you | Built |
 | 6. Approve the final version | You | Draft and findings | Approved version | Planned |
 | 7. Export and interview preparation | Code, Interview Coach (model) | Approved version | DOCX, pitches, practice | Planned |
 
@@ -70,6 +74,7 @@ against a scripted stand-in model, not against Claude.
 | JD Analyst | The job posting only | None | Read the profile; act on instructions hidden in the posting |
 | Evidence Matcher | The requirements; whatever it looks up | Career outline, claim search, claims for a position or project, project detail | Change the profile; see contact details |
 | Writer | Requirements, match report, approved claims and their usable numbers | None | See unapproved claims, unverified numbers, or contact details |
+| Critical Reviewer | Requirements, the draft, and the claims each line cites | None | See the Writer's instructions or reasoning; pass a draft that fails the code checks |
 
 The job posting is treated as untrusted text. It reaches only the JD Analyst,
 which has nothing to act with. Later agents receive the Analyst's structured
@@ -103,6 +108,29 @@ opinion, and a draft that fails them is never written to disk.
   become "built".
 - Each bullet sits under the position its claim belongs to.
 - Listed skills are recorded skills.
+
+**After the Critical Reviewer**
+
+- Every finding names a place that exists in the draft.
+- Every requirement it lists as uncovered is a requirement of the job.
+
+## The review loop
+
+The Reviewer judges what code cannot: weak relevance, vague ownership, generic
+lines, missing impact, credibility, seniority, and whether a line would
+survive an interview question. Code runs the loop and makes every decision
+about what happens next:
+
+1. A draft that fails the code checks is not reviewed at all. No review can
+   pass it.
+2. If any finding needs a fact that is not on record, the loop stops and shows
+   you the question. Rewriting cannot supply a missing fact, so the Writer is
+   not asked to try.
+3. Otherwise the Writer revises the places the findings name, and the result
+   is reviewed again.
+4. After two revisions the loop stops, whatever findings remain.
+
+Every version and its review are kept.
 
 ## What code writes instead of a model
 
@@ -171,3 +199,5 @@ manager is measured against.
 - Claim search is by keyword. Search over your own documents is planned (S5).
 - There is not yet a saved record per application; each step writes a file you
   pass to the next step.
+- Answers to the Reviewer's questions are added to the profile by hand.
+- A passed review is not an approval; the final approval step is planned.

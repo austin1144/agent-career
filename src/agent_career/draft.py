@@ -69,6 +69,29 @@ class DraftProblem(Record):
     message: str
 
 
+def draft_items(draft: ApplicationDraft) -> list[tuple[str, str, list[str]]]:
+    """Every checked piece of a draft as (location, text, claim_ids).
+
+    The location strings are the shared names for places in a draft: the code
+    checks, the Reviewer's findings and the Writer's revisions all use them.
+    """
+    items = [("resume summary", draft.resume.summary.text, draft.resume.summary.claim_ids)]
+    for section in draft.resume.sections:
+        for number, bullet in enumerate(section.bullets, start=1):
+            items.append(
+                (
+                    f"resume section {section.position_id}, bullet {number}",
+                    bullet.text,
+                    bullet.claim_ids,
+                )
+            )
+    for number, paragraph in enumerate(draft.cover_letter.paragraphs, start=1):
+        items.append(
+            (f"cover letter paragraph {number}", paragraph.text, paragraph.claim_ids)
+        )
+    return items
+
+
 # --- Numbers -----------------------------------------------------------------
 
 _NUMBER = re.compile(r"(?<![A-Za-z])(\d[\d,]*(?:\.\d+)?)\s?([kKmM])?(?![A-Za-z])")

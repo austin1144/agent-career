@@ -136,6 +136,99 @@ def _draft(args: argparse.Namespace) -> None:
     print(f"Draft passed the code checks. Wrote {', '.join(files)} to {args.out_dir}")
 
 
+def _review(args: argparse.Namespace) -> None:
+    from pydantic_ai.exceptions import UnexpectedModelBehavior
+
+    from agent_career.draft import ApplicationDraft, render_cover_letter, render_resume
+    from agent_career.job import JobRequirements
+    from agent_career.knowledge_base import get_track, load_profile
+    from agent_career.match import EvidenceMatchReport
+    from agent_career.review import Outcome, review_and_revise
+    from agent_career.reviewer import review_draft
+    from agent_career.writer import write_application
+
+    requirements = JobRequirements.model_validate_json(
+        args.requirements_file.read_text(encoding="utf-8")
+    )
+    report = EvidenceMatchReport.model_validate_json(
+        args.match_file.read_text(encoding="utf-8")
+    )
+    draft_file = args.dir / "draft.json"
+    if not draft_file.exists():
+        sys.exit(f"No draft.json in {args.dir}. Run `agent-career draft` first.")
+    draft = ApplicationDraft.model_validate_json(draft_file.read_text(encoding="utf-8"))
+    profile = load_profile(args.profile)
+    try:
+        track = get_track(profile, args.track) if args.track else None
+    except ValueError as error:
+        sys.exit(str(error))
+
+    try:
+        result = review_and_revise(
+            draft,
+            requirements,
+            profile,
+            review=lambda current: review_draft(
+                current, requirements, profile, track=track
+            ),
+            revise=lambda current, findings: write_application(
+                requirements,
+                report,
+                profile,
+                track=track,
+                previous=current,
+                findings=[finding.model_dump(mode="json") for finding in findings],
+            ),
+        )
+    except UnexpectedModelBehavior as error:
+        sys.exit(f"The review stopped: an agent could not pass its checks.\n{error}")
+
+    for round_ in result.rounds:
+        version = f"v{round_.version}"
+        files = {
+            f"draft.{version}.json": round_.draft.model_dump_json(indent=2) + "\n",
+            f"resume.{version}.md": render_resume(round_.draft.resume, profile, track),
+            f"cover_letter.{version}.md": render_cover_letter(
+                round_.draft.cover_letter, profile
+            ),
+        }
+        if round_.review:
+            files[f"review.{version}.json"] = round_.review.model_dump_json(indent=2) + "\n"
+        for name, content in files.items():
+            (args.dir / name).write_text(content, encoding="utf-8")
+    (args.dir / "review_result.json").write_text(
+        result.model_dump_json(indent=2) + "\n", encoding="utf-8"
+    )
+
+    last = result.rounds[-1]
+    print(f"Outcome: {result.outcome.value} after {len(result.rounds)} version(s).")
+    if last.review:
+        print(f"Reviewer: {last.review.summary}")
+        for finding in last.review.findings:
+            print(
+                f"  [{finding.severity.value}] {finding.location}: {finding.finding} "
+                f"({finding.action.value})"
+            )
+        if last.review.uncovered_requirement_ids:
+            print(
+                "  Mandatory requirements not covered: "
+                + ", ".join(last.review.uncovered_requirement_ids)
+            )
+    if result.outcome is Outcome.NEEDS_USER_EVIDENCE:
+        print("\nQuestions only you can answer:")
+        for question in result.questions:
+            print(f"  - {question}")
+        print(
+            "Add the answers to your profile as claims or metrics, approve them, "
+            "then draft and review again."
+        )
+    if result.outcome is Outcome.FAILED_CODE_CHECKS:
+        print("\nThe draft breaks these hard rules and was not reviewed further:")
+        for problem in result.code_problems:
+            print(f"  - {problem.location}: {problem.message}")
+    print(f"\nVersions and reviews are in {args.dir}")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(prog="agent-career")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -182,6 +275,18 @@ def main() -> None:
     )
     draft.add_argument("--profile", type=Path, default=DEFAULT_PROFILE)
     draft.set_defaults(run=_draft)
+
+    review = commands.add_parser(
+        "review", help="Review a draft critically and revise it, at most twice"
+    )
+    review.add_argument("requirements_file", type=Path, help="JSON written by analyze-jd")
+    review.add_argument("match_file", type=Path, help="JSON written by match")
+    review.add_argument(
+        "--dir", type=Path, required=True, help="Folder containing draft.json"
+    )
+    review.add_argument("--track", help="The track the draft was written for")
+    review.add_argument("--profile", type=Path, default=DEFAULT_PROFILE)
+    review.set_defaults(run=_review)
 
     args = parser.parse_args()
     load_dotenv()

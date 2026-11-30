@@ -20,7 +20,9 @@ tool-using agents, deterministic guardrails, human approval, and evaluation.
 | Evidence Matcher: requirements to claims, using lookup tools | Built |
 | Claim approval, tied to the claim's exact content | Built |
 | Writer: resume and cover letter from approved claims, checked by code | Built |
-| Critical Reviewer, final approval, DOCX export, interview preparation | Planned |
+| Critical Reviewer and the review-and-revise loop, run by code | Built |
+| Job-function tracks: one profile, several tailored resumes | Built |
+| Final approval, DOCX export, interview preparation, manager agent | Planned |
 
 The agents are built with Pydantic AI and call Claude. Their tests use a
 scripted stand-in model, so the test suite needs no API key. The agents have
@@ -59,6 +61,8 @@ To run the agents, add a Claude API key to `.env` and follow the
 | `src/agent_career/evidence_matcher.py` | Evidence Matcher agent |
 | `src/agent_career/draft.py` | Draft models, the draft checks, and rendering |
 | `src/agent_career/writer.py` | Writer agent |
+| `src/agent_career/review.py` | Review findings, their checks, and the review-and-revise loop |
+| `src/agent_career/reviewer.py` | Critical Reviewer agent |
 | `src/agent_career/__init__.py` | Command-line interface |
 
 ## Development

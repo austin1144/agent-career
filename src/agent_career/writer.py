@@ -13,10 +13,11 @@ from pydantic_ai import Agent, ModelRetry, NativeOutput, RunContext
 from pydantic_ai.models import Model
 
 from agent_career import profile_tools
-from agent_career.draft import ApplicationDraft, draft_problems
+from agent_career.draft import ApplicationDraft, draft_items, draft_problems
 from agent_career.jd_analyst import DEFAULT_MODEL
 from agent_career.job import JobRequirements
 from agent_career.knowledge_base import (
+    CareerClaim,
     CareerProfile,
     ImpactStatus,
     Track,
@@ -24,7 +25,7 @@ from agent_career.knowledge_base import (
 )
 from agent_career.match import EvidenceMatchReport
 
-PROMPT_VERSION = "writer-v2"
+PROMPT_VERSION = "writer-v3"
 
 INSTRUCTIONS = """\
 You write a resume and a cover letter for one job, using only the facts you are
@@ -64,6 +65,15 @@ Tailoring to the job function (when a "track" is given):
 - List the track's key_skills first.
 - The track changes emphasis only. Job titles and dates are fixed by the
   record; do not describe the candidate as having held a title they did not.
+
+Revising (when "revision" is given):
+- You receive your previous draft and a reviewer's findings, each naming the
+  place it applies to. Return the full draft again.
+- "rewrite": fix that place as the finding recommends, using only the facts
+  you were given. If the facts cannot support a stronger line, make the line
+  plainer or cut it; never add detail to satisfy a finding.
+- "reject": remove that statement.
+- Leave every other place as it was.
 
 Writing:
 - Order bullets within a position by relevance to the mandatory requirements.
@@ -106,6 +116,36 @@ class NoApprovedClaimsError(Exception):
     """Raised before any model call when there is nothing the Writer may use."""
 
 
+def claim_facts(profile: CareerProfile, claim: CareerClaim) -> dict[str, object]:
+    """One claim as an agent may see it, with the numbers it is allowed to carry."""
+    entry = profile_tools.claim_summary(profile, claim)
+    entry.pop("approved_for_use")
+    entry["position_id"] = claim.position_id
+    if claim.project_id:
+        details = profile_tools.project_details(profile, claim.project_id) or {}
+        entry["numbers"] = [
+            {
+                "value": metric["value"],
+                "unit": metric["unit"],
+                "what": metric["name"],
+                "treat_as": ", ".join(
+                    label
+                    for label, applies in (
+                        ("estimate", metric["impact_status"] == ImpactStatus.ESTIMATED),
+                        ("baseline", metric["kind"] == "baseline"),
+                    )
+                    if applies
+                )
+                or "measured result",
+            }
+            for metric in details.get("metrics", [])
+            if metric["value"] is not None
+            and metric["impact_status"]
+            in (ImpactStatus.MEASURED, ImpactStatus.REALIZED, ImpactStatus.ESTIMATED)
+        ]
+    return entry
+
+
 def writer_facts(
     requirements: JobRequirements,
     report: EvidenceMatchReport,
@@ -118,35 +158,11 @@ def writer_facts(
 
     claims = []
     for claim in approved:
-        entry = profile_tools.claim_summary(profile, claim)
-        entry.pop("approved_for_use")
-        entry["position_id"] = claim.position_id
+        entry = claim_facts(profile, claim)
         if track:
             entry["emphasis"] = (
                 "primary" if claim.role_lens is track.preferred_lens else "secondary"
             )
-        if claim.project_id:
-            details = profile_tools.project_details(profile, claim.project_id) or {}
-            entry["numbers"] = [
-                {
-                    "value": metric["value"],
-                    "unit": metric["unit"],
-                    "what": metric["name"],
-                    "treat_as": ", ".join(
-                        label
-                        for label, applies in (
-                            ("estimate", metric["impact_status"] == ImpactStatus.ESTIMATED),
-                            ("baseline", metric["kind"] == "baseline"),
-                        )
-                        if applies
-                    )
-                    or "measured result",
-                }
-                for metric in details.get("metrics", [])
-                if metric["value"] is not None
-                and metric["impact_status"]
-                in (ImpactStatus.MEASURED, ImpactStatus.REALIZED, ImpactStatus.ESTIMATED)
-            ]
         claims.append(entry)
 
     outline = profile_tools.career_outline(profile)
@@ -187,13 +203,25 @@ def write_application(
     profile: CareerProfile,
     model: Model | str | None = None,
     track: Track | None = None,
+    previous: ApplicationDraft | None = None,
+    findings: list[dict[str, object]] | None = None,
 ) -> ApplicationDraft:
+    """Write a draft, or revise `previous` in response to reviewer `findings`."""
     if not any(claim.approved_for_use for claim in profile.claims):
         raise NoApprovedClaimsError(
             "No claim is approved for use. Approve claims first: "
             "`agent-career claims` lists them, `agent-career approve <id>` approves."
         )
     facts = writer_facts(requirements, report, profile, track)
+    if previous is not None:
+        facts["revision"] = {
+            "previous_draft": [
+                {"location": location, "text": text, "claim_ids": claim_ids}
+                for location, text, claim_ids in draft_items(previous)
+            ],
+            "previous_skills": previous.resume.skills,
+            "findings": findings or [],
+        }
     chosen_model = model or os.environ.get("AGENT_CAREER_MODEL", DEFAULT_MODEL)
     result = writer.run_sync(
         f"<facts>\n{json.dumps(facts, indent=2, default=str)}\n</facts>",

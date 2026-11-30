@@ -208,7 +208,7 @@ set (S13). Only numbers written in digits are checked. "Cannot be approved"
 is enforced today by never writing a failing draft; the approval step itself
 is S12.
 
-### S9. Review drafts as a sceptical hiring manager (To do)
+### S9. Review drafts as a sceptical hiring manager (Built)
 
 As the candidate, I want an independent review so that weak, vague, or
 inflated statements are caught before a recruiter sees them.
@@ -224,7 +224,11 @@ Acceptance criteria:
 - On the reference cases (S13), the Reviewer flags at least 80% of seeded
   defects that the code check cannot catch (vague ownership, generic claims).
 
-### S10. Revise or ask, with a limit (To do)
+Open: not yet run against a real model, so the detection rate is unmeasured
+(S13). The overall outcome is decided by code from the findings; the Reviewer
+gives an action per finding (rewrite, needs user evidence, reject).
+
+### S10. Revise or ask, with a limit (Built)
 
 As the candidate, I want the system to stop and ask me when it lacks facts so
 that it never improves a draft by inventing content.
@@ -236,6 +240,10 @@ Acceptance criteria:
   a specific question.
 - My answer is saved as a proposed claim or evidence record, subject to S3.
 - Every draft version is kept and can be compared with the previous one.
+
+Open: the candidate's answer is added to the profile by hand, not yet saved
+as a proposed record; versions are compared by opening the files, with no
+side-by-side view until the interface exists (S14).
 
 ## Epic 5: Workflow and approval
 
