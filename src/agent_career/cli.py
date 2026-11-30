@@ -359,6 +359,25 @@ def _approve_draft(args: argparse.Namespace) -> None:
     print(f"Approved version {approval.version} of {app.application_id}.")
 
 
+def _export(args: argparse.Namespace) -> None:
+    from agent_career.schemas.application import InvalidMoveError
+    from agent_career.schemas.knowledge_base import load_profile
+    from agent_career.workflow.export import export_application
+
+    app = _load_application(args.name)
+    profile = load_profile(args.profile)
+    store = _store()
+    folder = store.folder / app.application_id / "export"
+    try:
+        files = export_application(app, profile, folder)
+    except InvalidMoveError as error:
+        sys.exit(str(error))
+    store.save(app)
+    print(f"Exported version {app.latest.version} of {app.application_id}:")
+    for path in files:
+        print(f"  {path}")
+
+
 def _restart(args: argparse.Namespace) -> None:
     from agent_career.schemas.application import InvalidMoveError
     from agent_career.workflow.pipeline import restart_from_match
@@ -471,6 +490,13 @@ def main() -> None:
     approve_draft.add_argument("name")
     approve_draft.add_argument("--profile", type=Path, default=DEFAULT_PROFILE)
     approve_draft.set_defaults(run=_approve_draft)
+
+    export = commands.add_parser(
+        "export", help="Write the approved resume and cover letter as DOCX, plus the matrix"
+    )
+    export.add_argument("name")
+    export.add_argument("--profile", type=Path, default=DEFAULT_PROFILE)
+    export.set_defaults(run=_export)
 
     restart = commands.add_parser(
         "restart", help="Match and draft again after you changed your profile"

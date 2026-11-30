@@ -68,6 +68,12 @@ A typical session:
 5. If the review asks you questions, add the facts to your profile, approve
    them, and click **Start again from the match**.
 6. When you are satisfied, click **Approve this draft**.
+7. Click **Export as DOCX**, then use the download buttons for the resume,
+   the cover letter, and the traceability matrix.
+
+The **Traceability** tab shows, at any time after the match, each requirement
+with the claims that support it, their evidence, and the lines of the draft
+that use them.
 
 **Run next steps** is disabled until a Claude API key is in `.env`. Everything
 else on the page works without one. Claims are still edited in `profile.json`;
@@ -85,6 +91,7 @@ Everything personal lives under `data/private/`, which is excluded from Git.
 | `data/private/profile.json` | Your career profile | You, by editing the file |
 | `data/private/applications/<name>.json` | The saved record of one application: posting, requirements, match, every draft version, reviews, approval | `new`, `run`, and the browser interface |
 | `data/private/applications/<name>/` | The latest draft as Markdown, for reading | `run` |
+| `data/private/applications/<name>/export/` | `resume.docx`, `cover_letter.docx`, `traceability.csv` | `export` and the browser interface |
 | `data/private/run_log.jsonl` | One line per agent run and step | `run` and the browser interface |
 | `data/private/jobs/<name>.txt` | A job posting, pasted as plain text | You |
 | `data/private/jobs/<name>.requirements.json` | The analysed requirements | `analyze-jd` |
@@ -117,6 +124,7 @@ Run it again after you have acted; it continues from where it stopped.
 |---|---|
 | `agent-career status` | See every application and what each is waiting for |
 | `agent-career approve-draft acme-po` | Approve the latest reviewed draft, exactly as it is |
+| `agent-career export acme-po` | Write the approved resume and cover letter as DOCX, plus the traceability matrix |
 | `agent-career restart acme-po` | Match and draft again after you changed your profile |
 | `agent-career reject acme-po` | Close an application you will not pursue |
 
@@ -128,6 +136,17 @@ What `run` waits for:
 - **Your approval.** A reviewed draft waits for `approve-draft`. Approval is
   refused if the draft no longer passes the code checks, and it stops applying
   if the draft changes afterwards.
+
+**Export** writes three files to `data/private/applications/<name>/export/`:
+
+- `resume.docx` and `cover_letter.docx`: plain single-column documents with
+  exactly the approved text.
+- `traceability.csv`: one row per requirement and supporting claim, with the
+  claim's evidence and the lines of the document that use it. A requirement
+  with no claim is a row marked `gap`.
+
+Export is refused unless the latest draft has your approval, has not changed
+since, and still passes the code checks.
 
 If a step fails, for example because the API key is missing, the record keeps
 everything done so far and `run` retries that step next time.
@@ -325,6 +344,7 @@ The profile is a JSON file you edit by hand for now.
 | `agent-career run NAME` | Carry it forward until it needs you | Yes |
 | `agent-career status [NAME]` | Show where applications stand | No |
 | `agent-career approve-draft NAME` | Approve the latest reviewed draft | No |
+| `agent-career export NAME` | Export DOCX documents and the traceability matrix | No |
 | `agent-career restart NAME` | Match and draft again | No |
 | `agent-career reject NAME` | Close an application | No |
 | `agent-career analyze-jd FILE --title TITLE [--out FILE]` | Job posting to requirements | Yes |

@@ -17,7 +17,8 @@ APP = str(Path(__file__).parents[1] / "app.py")
 @pytest.fixture
 def data_dir(tmp_path, monkeypatch) -> Path:
     monkeypatch.setenv("AGENT_CAREER_DATA_DIR", str(tmp_path))
-    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    # An empty value stops the page loading a real key from .env during tests.
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "")
     profile = make_profile()
     save_profile(profile, tmp_path / "profile.json")
     app = make_application("product_owner")

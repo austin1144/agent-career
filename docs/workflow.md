@@ -50,7 +50,8 @@ flowchart TD
     VC -- a fact is missing --> Q[You answer a question<br/>and add it to the profile]
     Q --> P
     VC -- none --> H2[6. You approve the final version]
-    H2 --> E[7. Export and interview preparation<br/>planned]
+    H2 --> E[7. Export DOCX and traceability matrix]
+    E --> I[8. Interview preparation<br/>planned]
 ```
 
 | Step | Who acts | What goes in | What comes out | Status |
@@ -62,7 +63,8 @@ flowchart TD
 | 4. Draft | Writer (model) | Requirements, match report, approved claims | Resume and cover letter | Built |
 | 5. Review and revise | Critical Reviewer and Writer (models), loop run by code | Draft, requirements, cited claims | Findings, revised versions, questions for you | Built |
 | 6. Approve the final version | You | Draft and findings | Approval tied to the exact draft | Built |
-| 7. Export and interview preparation | Code, Interview Coach (model) | Approved version | DOCX, pitches, practice | Planned |
+| 7. Export | Code | Approved version | DOCX resume and cover letter, traceability matrix | Built |
+| 8. Interview preparation | Interview Coach (model) | Approved version | Pitches, STAR stories, practice | Planned |
 
 "Built" means the code and its tests exist. The agents have so far been tested
 against a scripted stand-in model, not against Claude.
@@ -86,6 +88,8 @@ stateDiagram-v2
     drafted --> needs_clarification: a fact is missing
     drafted --> evidence_matched: draft failed the code checks
     reviewed --> approved: you approve
+    approved --> exported: you export
+    exported --> jd_analyzed: you start again
     reviewed --> jd_analyzed: you start again
     needs_clarification --> jd_analyzed: you start again
     approved --> jd_analyzed: you start again
@@ -103,6 +107,9 @@ Rules the record enforces:
   checks against the profile as it is today.
 - An approval stores a fingerprint of the draft. If the draft changes, the
   approval no longer counts.
+- Export needs a current approval and a draft that still passes the code
+  checks. The exported DOCX files are built from the same blocks as the text
+  you approved, so the wording is identical.
 - A step that fails leaves the state where it was and records the error, so
   the same step is retried on the next run.
 
@@ -191,6 +198,18 @@ Writer may state those numbers and no other length of experience.
 This is why a draft cannot get your dates wrong, and why contact details are
 never sent to the model provider.
 
+## Traceability
+
+The traceability matrix joins the whole chain in one table: requirement,
+supporting claim, the claim's evidence and verification status, and the lines
+of the document that use the claim. It is built by code from the saved
+records, so it cannot disagree with them.
+
+- A requirement with no claim is a row marked `gap`.
+- A line of the document that relies on a claim not matched to any requirement
+  is still listed, marked "not tied to a requirement", so every factual line
+  appears in the matrix.
+
 ## Claims: depth and approval
 
 Each claim has two properties that control how it may be used.
@@ -243,4 +262,4 @@ manager is measured against.
 - Answers to the Reviewer's questions are added to the profile by hand.
 - A passed review is not an approval; you approve the draft yourself.
 - The browser interface approves claims but does not edit them yet.
-- Export to DOCX is planned; drafts are Markdown today.
+- The DOCX export is a plain single-column layout with no styling choices.

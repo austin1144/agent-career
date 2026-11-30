@@ -170,7 +170,9 @@ def waiting_on(app: Application, profile: CareerProfile) -> str | None:
     if app.state is State.REVIEWED:
         return "Read the latest draft and its findings, then approve it or start again."
     if app.state is State.APPROVED:
-        return None if app.approval_is_current else "The approval is out of date."
+        if not app.approval_is_current:
+            return "The approval is out of date."
+        return "Export the approved documents."
     return None
 
 

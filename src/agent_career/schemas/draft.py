@@ -353,56 +353,100 @@ def _period(start: str, end: str | None) -> str:
     return f"{start} to {end or 'present'}"
 
 
-def render_resume(
+class Block(Record):
+    """One piece of a finished document. Markdown and DOCX are both built from these."""
+
+    kind: str  # name, contact, headline, heading, position, bullet, paragraph
+    text: str
+
+
+def resume_blocks(
     draft: ResumeDraft, profile: CareerProfile, track: Track | None = None
-) -> str:
-    """Build the resume as Markdown.
+) -> list[Block]:
+    """The resume as an ordered list of blocks.
 
     Names, contact details, titles, employers, dates, education and languages
     come from the profile here, in code. The model never writes them.
     """
     bullets = {section.position_id: section.bullets for section in draft.sections}
-    lines: list[str] = []
+    blocks: list[Block] = []
+
+    def add(kind: str, text: str) -> None:
+        blocks.append(Block(kind=kind, text=text))
+
     if profile.contact:
         contact = profile.contact
-        lines.append(f"# {contact.full_name}")
+        add("name", contact.full_name)
         details = [contact.phone, contact.email, contact.location, contact.linkedin, contact.github]
-        lines.append(" | ".join(detail for detail in details if detail))
-        lines.append("")
+        add("contact", " | ".join(detail for detail in details if detail))
     headline = track.headline if track else profile.headline
     if headline:
-        lines += [f"**{headline}**", ""]
-    lines += ["## Profile", "", draft.summary.text, "", "## Experience", ""]
+        add("headline", headline)
+    add("heading", "Profile")
+    add("paragraph", draft.summary.text)
+    add("heading", "Experience")
 
     for job in profile.employment:
         for position in job.positions:
             title = position.title
             if position.role_note and (track is None or track.show_role_notes):
                 title += f" ({position.role_note})"
-            lines.append(
-                f"### {title}, {job.employer} ({_period(position.start, position.end)})"
+            add(
+                "position",
+                f"{title}, {job.employer} ({_period(position.start, position.end)})",
             )
-            lines.append("")
             for bullet in bullets.get(position.position_id, []):
-                lines.append(f"- {bullet.text}")
-            if bullets.get(position.position_id):
-                lines.append("")
+                add("bullet", bullet.text)
 
     if draft.skills:
-        lines += ["## Skills", "", ", ".join(draft.skills), ""]
+        add("heading", "Skills")
+        add("paragraph", ", ".join(draft.skills))
     if profile.education:
-        lines += ["## Education", ""]
-        lines += [f"- {e.degree}, {e.institution} ({e.year})" for e in profile.education]
-        lines.append("")
+        add("heading", "Education")
+        for entry in profile.education:
+            add("bullet", f"{entry.degree}, {entry.institution} ({entry.year})")
     if profile.languages:
-        lines += ["## Languages", ""]
-        lines += [f"- {lang.name}: {lang.proficiency}" for lang in profile.languages]
-        lines.append("")
-    return "\n".join(lines)
+        add("heading", "Languages")
+        for language in profile.languages:
+            add("bullet", f"{language.name}: {language.proficiency}")
+    return blocks
+
+
+def cover_letter_blocks(draft: CoverLetterDraft, profile: CareerProfile) -> list[Block]:
+    blocks = [Block(kind="paragraph", text=p.text) for p in draft.paragraphs]
+    if profile.contact:
+        blocks.append(Block(kind="paragraph", text=profile.contact.full_name))
+    return blocks
+
+
+_MARKDOWN = {
+    "name": "# {}",
+    "contact": "{}",
+    "headline": "**{}**",
+    "heading": "## {}",
+    "position": "### {}",
+    "bullet": "- {}",
+    "paragraph": "{}",
+}
+
+
+def render_resume(
+    draft: ResumeDraft, profile: CareerProfile, track: Track | None = None
+) -> str:
+    """Build the resume as Markdown from its blocks."""
+    lines: list[str] = []
+    previous = ""
+    for block in resume_blocks(draft, profile, track):
+        # Keep runs of bullets, and the name with its contact line, together.
+        tight = (block.kind == "bullet" and previous == "bullet") or (
+            block.kind == "contact" and previous == "name"
+        )
+        if lines and not tight:
+            lines.append("")
+        lines.append(_MARKDOWN[block.kind].format(block.text))
+        previous = block.kind
+    return "\n".join(lines) + "\n"
 
 
 def render_cover_letter(draft: CoverLetterDraft, profile: CareerProfile) -> str:
-    paragraphs = [paragraph.text for paragraph in draft.paragraphs]
-    if profile.contact:
-        paragraphs.append(profile.contact.full_name)
-    return "\n\n".join(paragraphs) + "\n"
+    return "\n\n".join(block.text for block in cover_letter_blocks(draft, profile)) + "\n"

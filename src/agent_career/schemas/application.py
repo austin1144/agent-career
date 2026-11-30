@@ -23,6 +23,7 @@ class State(StrEnum):
     REVIEWED = "reviewed"
     NEEDS_CLARIFICATION = "needs_clarification"
     APPROVED = "approved"
+    EXPORTED = "exported"
     REJECTED = "rejected"
 
 
@@ -41,7 +42,8 @@ ALLOWED_MOVES: dict[State, frozenset[State]] = {
     ),
     State.REVIEWED: frozenset({State.APPROVED, State.JD_ANALYZED, State.REJECTED}),
     State.NEEDS_CLARIFICATION: frozenset({State.JD_ANALYZED, State.REJECTED}),
-    State.APPROVED: frozenset({State.JD_ANALYZED, State.REJECTED}),
+    State.APPROVED: frozenset({State.EXPORTED, State.JD_ANALYZED, State.REJECTED}),
+    State.EXPORTED: frozenset({State.JD_ANALYZED, State.REJECTED}),
     State.REJECTED: frozenset(),
 }
 
@@ -70,6 +72,13 @@ class Approval(Record):
     profile_version: int
 
 
+class Export(Record):
+    version: int
+    content_hash: str
+    exported_at: datetime
+    files: list[str]
+
+
 def draft_hash(draft: ApplicationDraft) -> str:
     """A fingerprint of the exact draft text and the claims behind it."""
     return hashlib.sha256(draft.model_dump_json().encode("utf-8")).hexdigest()
@@ -96,6 +105,7 @@ class Application(Record):
     questions: list[str] = Field(default_factory=list)
     code_problems: list[DraftProblem] = Field(default_factory=list)
     approval: Approval | None = None
+    exports: list[Export] = Field(default_factory=list)
 
     def move_to(self, state: State, note: str = "", now: datetime | None = None) -> None:
         if state not in ALLOWED_MOVES[self.state]:

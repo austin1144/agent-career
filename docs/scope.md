@@ -257,7 +257,7 @@ Acceptance criteria:
 - An application record holds the job description, the profile version, the
   requirements, the match matrix, drafts, findings, and approvals.
 - States are: new, JD analysed, evidence matched, drafted, reviewed, needs
-  clarification, approved, and rejected. "Exported" is added with S15.
+  clarification, approved, and rejected. and exported.
 - A step that fails leaves the state unchanged and records the error, so the
   step can be retried. (This replaces a separate "failed" state.)
 - Only allowed transitions are possible; an invalid one raises an error.
@@ -279,8 +279,7 @@ Acceptance criteria:
 - The log contains IDs, not the text of claims or contact details.
 - Export is blocked unless the exact draft version has an approval.
 
-Open: export does not exist yet (S15), so the last criterion is met only by
-the "approval is current" check that export will use. The log records
+Open: the log records
 application, draft, and profile versions, not individual claim IDs.
 
 ## Epic 6: Evaluation
@@ -322,7 +321,7 @@ Open: three pages exist (applications, career profile, run log). Not yet in
 the page: editing claims, answering clarification questions in place,
 side-by-side version comparison, and interview preparation.
 
-### S15. Export approved documents (To do)
+### S15. Export approved documents (Built)
 
 Acceptance criteria:
 
@@ -330,7 +329,10 @@ Acceptance criteria:
 - Only an approved draft version can be exported.
 - The exported text is identical to the approved text.
 
-### S16. Export the traceability matrix (To do)
+Open: the layout is a plain single-column document; no template or styling
+options yet.
+
+### S16. Export the traceability matrix (Built)
 
 As the candidate, I want one table from requirement to evidence so that I can
 defend every line in an interview.
@@ -342,6 +344,9 @@ Acceptance criteria:
 - Every factual sentence in the approved document appears in a row.
 - Gaps appear as rows with no claim.
 - The matrix exports as CSV.
+
+Open: "every factual sentence" is met per place in the draft (a bullet or
+paragraph), not per sentence within it.
 
 ## Epic 8: Interview preparation
 

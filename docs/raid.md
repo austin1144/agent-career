@@ -60,7 +60,7 @@ Likelihood and impact use Low, Medium, High.
 | D3 | uv and Python 3.12 | Everything | In place |
 | D4 | The owner's time for elaboration sessions | S2, and the quality of every later output | Paused by choice |
 | D5 | Evidence documents the owner can supply | S5, S6 | Not yet collected |
-| D6 | A DOCX library | S15 | Not yet added |
+| D6 | A DOCX library (`python-docx`) | S15 | Installed and pinned |
 | D7 | Streamlit | S14 | Installed |
 | D9 | The application record, run log, and reference cases (S11, S12, S13) | S20, the manager agent | Record and run log built; reference cases not started |
 | D8 | S13 reference cases | Closing S4, S5, S6, S8, S9 | Not started |

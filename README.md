@@ -24,7 +24,8 @@ tool-using agents, deterministic guardrails, human approval, and evaluation.
 | Job-function tracks: one profile, several tailored resumes | Built |
 | Tracked application record, code-run workflow, final approval, run log | Built |
 | Browser interface (Streamlit) | Built, first version |
-| DOCX export, evidence search, interview preparation, manager agent | Planned |
+| DOCX export and the traceability matrix, gated on approval | Built |
+| Evidence search, interview preparation, manager agent | Planned |
 
 The agents are built with Pydantic AI and call Claude. Their tests use a
 scripted stand-in model, so the test suite needs no API key. The agents have
@@ -71,6 +72,7 @@ To run the agents, add a Claude API key to `.env` and follow the
 | `src/agent_career/agents/runs.py` | Collects a record of each agent run for the run log |
 | `src/agent_career/schemas/application.py` | The saved application record, its states, and allowed moves |
 | `src/agent_career/workflow/pipeline.py` | The orchestrator: runs the steps, final approval, run log |
+| `src/agent_career/workflow/export.py` | DOCX export and the traceability matrix |
 | `src/agent_career/cli.py` | Command-line interface |
 | `app.py` | Browser interface (Streamlit) |
 

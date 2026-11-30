@@ -32,6 +32,7 @@ from agent_career.schemas.knowledge_base import (
     save_profile,
 )
 from agent_career.workflow import paths
+from agent_career.workflow.export import export_application, traceability_rows
 from agent_career.workflow.pipeline import (
     RunLog,
     advance,
@@ -53,6 +54,7 @@ STATE_LABELS = {
     State.REVIEWED: "Reviewed",
     State.NEEDS_CLARIFICATION: "Needs your answers",
     State.APPROVED: "Approved",
+    State.EXPORTED: "Exported",
     State.REJECTED: "Rejected",
 }
 
@@ -227,7 +229,12 @@ def actions(app: Application, profile: CareerProfile, store: ApplicationStore) -
             st.rerun()
         except InvalidMoveError as error:
             st.error(str(error))
-    can_restart = app.state in (State.REVIEWED, State.NEEDS_CLARIFICATION, State.APPROVED)
+    can_restart = app.state in (
+        State.REVIEWED,
+        State.NEEDS_CLARIFICATION,
+        State.APPROVED,
+        State.EXPORTED,
+    )
     if restart.button("Start again from the match", disabled=not can_restart):
         restart_from_match(app)
         store.save(app)
@@ -236,11 +243,53 @@ def actions(app: Application, profile: CareerProfile, store: ApplicationStore) -
         reject(app)
         store.save(app)
         st.rerun()
+    export_section(app, profile, store)
     if not has_api_key():
         st.warning(
             "No Claude API key found, so the agents cannot run. Add "
             "ANTHROPIC_API_KEY to the .env file in the project folder and restart."
         )
+
+
+DOCX_TYPE = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+
+
+def export_section(app: Application, profile: CareerProfile, store: ApplicationStore) -> None:
+    if app.state not in (State.APPROVED, State.EXPORTED):
+        return
+    folder = store.folder / app.application_id / "export"
+    label = "Export again" if app.state is State.EXPORTED else "Export as DOCX"
+    if st.button(label):
+        try:
+            export_application(app, profile, folder)
+            store.save(app)
+            st.rerun()
+        except InvalidMoveError as error:
+            st.error(str(error))
+    if app.state is State.EXPORTED and app.exports:
+        st.success(f"Exported version {app.exports[-1].version}. Files are in {folder}.")
+        columns = st.columns(3)
+        for column, name in zip(columns, app.exports[-1].files, strict=False):
+            path = folder / name
+            if path.exists():
+                column.download_button(
+                    f"Download {name}",
+                    data=path.read_bytes(),
+                    file_name=f"{app.application_id}-{name}",
+                    mime=DOCX_TYPE if name.endswith(".docx") else "text/csv",
+                )
+
+
+def traceability_tab(app: Application, profile: CareerProfile) -> None:
+    rows = traceability_rows(app, profile)
+    if not rows:
+        st.write("Available after the evidence match.")
+        return
+    st.caption(
+        "From each requirement to the claims that support it, their evidence, and the "
+        "lines of the draft that use them. Gaps are rows with no claim."
+    )
+    st.dataframe(rows, hide_index=True, width="stretch")
 
 
 def requirements_tab(app: Application) -> None:
@@ -374,8 +423,8 @@ def applications_page(profile: CareerProfile, store: ApplicationStore) -> None:
         st.caption(f"Track: {app.track_id}")
     actions(app, profile, store)
 
-    requirements, match, draft, review, history = st.tabs(
-        ["Requirements", "Evidence match", "Draft", "Review", "History"]
+    requirements, match, draft, review, traceability, history = st.tabs(
+        ["Requirements", "Evidence match", "Draft", "Review", "Traceability", "History"]
     )
     with requirements:
         requirements_tab(app)
@@ -385,6 +434,8 @@ def applications_page(profile: CareerProfile, store: ApplicationStore) -> None:
         draft_tab(app, profile)
     with review:
         review_tab(app)
+    with traceability:
+        traceability_tab(app, profile)
     with history:
         st.dataframe(
             [
