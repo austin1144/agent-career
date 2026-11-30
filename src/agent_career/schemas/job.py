@@ -5,7 +5,7 @@ from enum import StrEnum
 
 from pydantic import Field, model_validator
 
-from agent_career.knowledge_base import Record
+from agent_career.schemas.knowledge_base import Record
 
 
 class RequirementCategory(StrEnum):

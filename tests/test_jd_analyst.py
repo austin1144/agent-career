@@ -5,8 +5,8 @@ from pydantic import ValidationError
 from pydantic_ai.messages import ModelMessage, ModelResponse, TextPart
 from pydantic_ai.models.function import AgentInfo, FunctionModel
 
-from agent_career.jd_analyst import JDInput, analyze_jd, build_prompt
-from agent_career.job import (
+from agent_career.agents.jd_analyst import JDInput, analyze_jd, build_prompt
+from agent_career.schemas.job import (
     Basis,
     JobRequirements,
     Requirement,

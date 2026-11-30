@@ -5,7 +5,12 @@ Nothing here returns contact details, and nothing changes the profile.
 
 import re
 
-from agent_career.knowledge_base import CareerClaim, CareerProfile, Employment, Position
+from agent_career.schemas.knowledge_base import (
+    CareerClaim,
+    CareerProfile,
+    Employment,
+    Position,
+)
 
 _STOP_WORDS = frozenset(
     {
@@ -88,6 +93,7 @@ def career_outline(profile: CareerProfile) -> dict[str, object]:
             {
                 "position_id": position.position_id,
                 "title": position.title,
+                "role_note": position.role_note,
                 "employer": job.employer,
                 "period": _period(position.start, position.end),
                 "claim_count": sum(

@@ -11,10 +11,10 @@ from pydantic_ai.messages import (
 )
 from pydantic_ai.models.function import AgentInfo, FunctionModel
 
-from agent_career import profile_tools
-from agent_career.evidence_matcher import match_evidence
-from agent_career.job import JobRequirements
-from agent_career.knowledge_base import (
+from agent_career.agents import profile_tools
+from agent_career.agents.evidence_matcher import match_evidence
+from agent_career.schemas.job import JobRequirements
+from agent_career.schemas.knowledge_base import (
     CareerClaim,
     CareerProfile,
     ContactInfo,
@@ -23,7 +23,7 @@ from agent_career.knowledge_base import (
     Position,
     approve_claims,
 )
-from agent_career.match import (
+from agent_career.schemas.match import (
     EvidenceMatrix,
     MatchType,
     RequirementMatch,

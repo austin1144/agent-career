@@ -11,11 +11,11 @@ from dataclasses import dataclass
 from pydantic_ai import Agent, ModelRetry, NativeOutput, RunContext, UsageLimits
 from pydantic_ai.models import Model
 
-from agent_career import profile_tools
-from agent_career.jd_analyst import DEFAULT_MODEL
-from agent_career.job import JobRequirements
-from agent_career.knowledge_base import CareerProfile
-from agent_career.match import (
+from agent_career.agents import profile_tools
+from agent_career.agents.jd_analyst import DEFAULT_MODEL
+from agent_career.schemas.job import JobRequirements
+from agent_career.schemas.knowledge_base import CareerProfile
+from agent_career.schemas.match import (
     EvidenceMatchReport,
     EvidenceMatrix,
     build_report,
