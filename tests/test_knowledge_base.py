@@ -18,6 +18,7 @@ from agent_career.knowledge_base import (
     Project,
     RoleLens,
     VerificationStatus,
+    approve_claims,
     load_profile,
     save_profile,
 )
@@ -177,3 +178,40 @@ def test_baseline_metric_cannot_be_realized_impact() -> None:
 def test_position_rejects_unstructured_dates(value: str) -> None:
     with pytest.raises(ValidationError):
         Position(position_id="p", title="Data Scientist", start=value)
+
+
+def test_approval_survives_a_save_and_bumps_the_version(tmp_path) -> None:
+    profile = make_profile()
+
+    assert approve_claims(profile, ["model-1"]) == ["model-1"]
+    assert approve_claims(profile, ["model-1"]) == []
+    save_profile(profile, tmp_path / "profile.json")
+    reloaded = load_profile(tmp_path / "profile.json")
+
+    assert reloaded.version == 2
+    assert reloaded.claims[0].approved_for_use is True
+    assert reloaded.claims[0].approved_at is not None
+
+
+def test_editing_an_approved_claim_removes_its_approval() -> None:
+    profile = make_profile()
+    approve_claims(profile, ["model-1"])
+    profile_data = profile.model_dump()
+    profile_data["claims"][0]["text"] = "Led all model development."
+
+    edited = CareerProfile.model_validate(profile_data)
+
+    assert edited.claims[0].approved_for_use is False
+    assert edited.claims[0].approved_hash is None
+
+
+def test_approval_flag_without_a_matching_hash_is_ignored() -> None:
+    profile_data = make_profile().model_dump()
+    profile_data["claims"][0]["approved_for_use"] = True
+
+    assert CareerProfile.model_validate(profile_data).claims[0].approved_for_use is False
+
+
+def test_approving_an_unknown_claim_fails() -> None:
+    with pytest.raises(ValueError, match="Unknown claim IDs"):
+        approve_claims(make_profile(), ["missing"])

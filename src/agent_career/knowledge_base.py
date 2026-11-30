@@ -1,4 +1,6 @@
-from collections.abc import Callable, Sequence
+import hashlib
+from collections.abc import Callable, Iterable, Sequence
+from datetime import UTC, datetime
 from enum import StrEnum
 from pathlib import Path
 from typing import Annotated
@@ -101,6 +103,8 @@ class CareerClaim(Record):
     evidence_ids: list[str] = Field(default_factory=list)
     verification_status: VerificationStatus = VerificationStatus.SELF_REPORTED
     approved_for_use: bool = False
+    approved_hash: str | None = None
+    approved_at: datetime | None = None
 
     @model_validator(mode="after")
     def belongs_to_project_or_position(self) -> "CareerClaim":
@@ -109,6 +113,34 @@ class CareerClaim(Record):
                 f"Claim {self.claim_id!r} must reference a project or a position"
             )
         return self
+
+    @model_validator(mode="after")
+    def approval_matches_content(self) -> "CareerClaim":
+        """An approval covers the exact content approved; any edit removes it."""
+        if not self.approved_for_use or self.approved_hash != self.content_hash():
+            self.approved_for_use = False
+            self.approved_hash = None
+            self.approved_at = None
+        return self
+
+    def content_hash(self) -> str:
+        """A fingerprint of what the claim says and who it credits."""
+        content = "\x1f".join(
+            [
+                self.text,
+                self.ownership_level.value,
+                self.role_lens.value if self.role_lens else "",
+                self.project_id or "",
+                self.position_id or "",
+                *sorted(self.evidence_ids),
+            ]
+        )
+        return hashlib.sha256(content.encode("utf-8")).hexdigest()
+
+    def approve(self, now: datetime | None = None) -> None:
+        self.approved_for_use = True
+        self.approved_hash = self.content_hash()
+        self.approved_at = now or datetime.now(UTC)
 
 
 class Project(Record):
@@ -265,6 +297,30 @@ def _require_known_ids(
     unknown_ids = set(referenced_ids) - known_ids
     if unknown_ids:
         raise ValueError(f"{context} references unknown IDs: {sorted(unknown_ids)}")
+
+
+def approve_claims(
+    profile: CareerProfile, claim_ids: Iterable[str], now: datetime | None = None
+) -> list[str]:
+    """Approve the named claims as they are now. Returns the IDs newly approved.
+
+    The profile version goes up by one when anything changed.
+    """
+    wanted = list(claim_ids)
+    known = {claim.claim_id: claim for claim in profile.claims}
+    unknown = [claim_id for claim_id in wanted if claim_id not in known]
+    if unknown:
+        raise ValueError(f"Unknown claim IDs: {sorted(unknown)}")
+
+    newly_approved = []
+    for claim_id in wanted:
+        claim = known[claim_id]
+        if not claim.approved_for_use:
+            claim.approve(now)
+            newly_approved.append(claim_id)
+    if newly_approved:
+        profile.version += 1
+    return newly_approved
 
 
 def save_profile(profile: CareerProfile, path: Path) -> None:

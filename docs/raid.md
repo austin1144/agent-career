@@ -1,6 +1,6 @@
 # RAID log
 
-Last updated: 2026-11-27. Owner of every item: the project owner (solo project).
+Last updated: 2026-11-30. Owner of every item: the project owner (solo project).
 
 Review this log at the end of each story. Story IDs refer to
 [scope.md](scope.md).
@@ -11,7 +11,7 @@ Likelihood and impact use Low, Medium, High.
 
 | ID | Risk | Likelihood | Impact | Mitigation | Status |
 |---|---|---|---|---|---|
-| R1 | A generated document states an achievement, number, or level of ownership the evidence does not support. | High | High | Code checks on numbers, estimate wording, and ownership verbs (S8); only approved claims reach the Writer (S3); human approval before export (S12). | Open; controls not built |
+| R1 | A generated document states an achievement, number, or level of ownership the evidence does not support. | High | High | Code checks on numbers, estimate wording, and ownership verbs (S8); only approved claims reach the Writer (S3); human approval before export (S12). | Partly mitigated: approval gate and draft checks built (S3, S8); final approval (S12) not built |
 | R2 | Text inside a job description instructs the model to change its behaviour. | Medium | Medium | JD Analyst has no tools and no career data; later agents receive only validated structured output (S4); injection reference case (S13). | Partly mitigated; reference case missing |
 | R3 | Confidential employer figures (for example project loss numbers) appear in a resume sent outside the company. | Medium | High | Classify evidence and metrics; block confidential items from output (S5); review at approval (S3). | Open |
 | R4 | Personal and career data is sent to an external model provider. | Certain | Medium | Accepted by the owner for Claude only; contact details kept out of model calls (S7); logs hold IDs, not text (S12); recorded in the system card (S19). | Accepted, with controls to build |
@@ -40,19 +40,20 @@ Likelihood and impact use Low, Medium, High.
 
 | ID | Issue | Effect | Action | Status |
 |---|---|---|---|---|
-| I1 | The repository has no commits. | No history, no rollback; Definition of Done item 8 cannot be met. | Make the first commit after confirming `data/private/` is ignored. | Open |
-| I2 | The JD Analyst has no reference cases; its tests use a fake model. | Quality on real job descriptions is unmeasured. | Add cases in S13; review one real output by hand. | Open |
-| I3 | None of the 25 claims is approved. | The Writer has nothing it is allowed to use. | S3. | Open |
+| I1 | The repository has no commits. | No history, no rollback; Definition of Done item 8 cannot be met. | First commit pushed to `develop` on 2026-11-30. | Closed |
+| I2 | No agent has run against a real model; all agent tests use a scripted stand-in. | Quality on real job descriptions is unmeasured; prompts are untested. | Add the API key (D1), run one posting end to end, then add reference cases (S13). | Open |
+| I3 | None of the 25 claims is approved. | The Writer refuses to run. | Owner to review and approve with `agent-career approve`. | Open |
 | I4 | The role held during the one elaborated project is unconfirmed. | Ownership wording for that project may be wrong. | Owner to confirm. | Open |
 | I5 | Skill ratings were read from a graphic in the resume. | Some ratings may be off by one. | Owner to check. | Open |
-| I6 | Approval is a plain true/false flag. | An edited claim stays approved. | S3. | Open |
+| I6 | Approval is a plain true/false flag. | An edited claim stays approved. | Approval now stores a content fingerprint; an edit removes it. | Closed |
+| I8 | The draft checks read only numbers written in digits and a fixed English verb list. | A number spelled out, or an unusual verb, passes unchecked. | Reviewer (S9) covers wording the code cannot; extend the lists as cases appear. | Open |
 | I7 | Project time frames are free text. | Chronology cannot be checked for projects. | Convert to structured dates when elaborating (S2). | Open |
 
 ## Dependencies
 
 | ID | Dependency | Needed for | Status |
 |---|---|---|---|
-| D1 | Claude API key in `.env` | Every agent run and the regression run | Owner to confirm it is in place |
+| D1 | Claude API key in `.env` | Every agent run and the regression run | Not in place; deferred by the owner |
 | D2 | Pydantic AI (`pydantic-ai-slim[anthropic]`) | All agents | Installed and pinned |
 | D3 | uv and Python 3.12 | Everything | In place |
 | D4 | The owner's time for elaboration sessions | S2, and the quality of every later output | Paused by choice |

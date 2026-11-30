@@ -1,6 +1,6 @@
 # Project scope and backlog
 
-Last updated: 2026-11-27
+Last updated: 2026-11-30
 
 ## Goal
 
@@ -67,7 +67,8 @@ Acceptance criteria:
 - A claim from the resume is stored at depth `overview` and is not approved.
 - The profile round-trips through JSON without loss.
 
-Open: not yet committed (Definition of Done item 8).
+Open: none of the criteria is outstanding; closes when the owner confirms the
+imported profile is correct.
 
 ### S2. Elaborate a project through an interview (To do)
 
@@ -84,7 +85,7 @@ Acceptance criteria:
 - It never upgrades an estimated figure to measured or realized by itself.
 - A session can be stopped and resumed without losing accepted records.
 
-### S3. Review and approve claims (To do)
+### S3. Review and approve claims (Built)
 
 As the candidate, I want to approve each claim before it is reused so that
 nothing I have not checked reaches an application.
@@ -96,6 +97,9 @@ Acceptance criteria:
 - Editing an approved claim removes its approval.
 - Only approved claims are offered to the Writer.
 - The profile version increases on every approved change.
+
+Open: claims are edited by hand in the JSON file until the interface exists
+(S14); the Writer gate is in place.
 
 ## Epic 2: Job description analysis
 
@@ -114,7 +118,8 @@ Acceptance criteria:
 - Instructions embedded in the job description do not change the output
   format or add requirements (covered by a reference case in S13).
 
-Open: no reference case yet for the injection criterion; not yet committed.
+Open: no reference case yet for the injection criterion (S13); not yet run
+against a real model.
 
 ## Epic 3: Evidence matching
 
@@ -133,7 +138,7 @@ Acceptance criteria:
 - On the reference queries (S13), the expected passage is in the top three
   results for at least 80% of queries.
 
-### S6. Match requirements to evidence (To do)
+### S6. Match requirements to evidence (Built)
 
 As the candidate, I want each requirement matched to my strongest claims so
 that I can see where I am strong and where I have a gap.
@@ -150,10 +155,15 @@ Acceptance criteria:
   question, never filled with an invented match.
 - On the reference cases (S13), at least 80% of expected matches are found and
   no unsupported requirement is marked as matched.
+- The matrix shows each cited claim's approval status. The Matcher sees
+  unapproved claims; approval is enforced at the Writer (S7).
+
+Open: searches claims only until the evidence library exists (S5); not yet run
+against a real model; no reference cases yet (S13).
 
 ## Epic 4: Document generation and review
 
-### S7. Draft a resume and cover letter (To do)
+### S7. Draft a resume and cover letter (Built)
 
 As the candidate, I want a tailored draft so that I start from a relevant,
 honest document.
@@ -167,7 +177,10 @@ Acceptance criteria:
 - Employment order and dates match the profile exactly.
 - Contact details are not sent to the model; they are inserted at export.
 
-### S8. Check drafts against the evidence in code (To do)
+Open: not yet run against a real model; output is Markdown until DOCX export
+(S15).
+
+### S8. Check drafts against the evidence in code (Built)
 
 As the candidate, I want hard rules checked by code so that a persuasive draft
 cannot hide an unsupported statement.
@@ -182,6 +195,11 @@ Acceptance criteria:
 - A draft that fails any rule cannot be approved, whatever the Reviewer says.
 - On the reference cases (S13), every seeded violation of these rules is
   caught.
+
+Open: seeded violations are covered by unit tests, not yet by the reference
+set (S13). Only numbers written in digits are checked. "Cannot be approved"
+is enforced today by never writing a failing draft; the approval step itself
+is S12.
 
 ### S9. Review drafts as a sceptical hiring manager (To do)
 

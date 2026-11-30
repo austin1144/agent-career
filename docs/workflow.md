@@ -1,0 +1,144 @@
+# How the workflow works
+
+This page explains what happens between "here is a job posting" and "here is a
+resume I can defend", and who does each step: a person, a model, or plain code.
+
+For the commands themselves, see the [usage guide](usage.md).
+
+## The rule behind the design
+
+**No evidence, no claim.** A model is good at reading a job posting and at
+writing, and unreliable about facts. So the workflow never lets a model be the
+source of a fact about the candidate:
+
+- Facts live in the career profile, written and approved by a person.
+- Models propose: requirements, matches, wording.
+- Code checks every proposal against the profile and rejects what does not
+  hold. A rejected proposal goes back to the model with the reasons, at most
+  twice.
+
+## The steps
+
+```mermaid
+flowchart TD
+    P[(Career profile<br/>claims, metrics, evidence)]
+    JD[/Job description text/]
+
+    JD --> A[1. JD Analyst<br/>model, no tools]
+    A --> AC{Quotes appear<br/>in the posting?}
+    AC -- no, retry --> A
+    AC -- yes --> R[/Requirements/]
+
+    R --> M[2. Evidence Matcher<br/>model with lookup tools]
+    P -. read-only tools .-> M
+    M --> MC{Every requirement covered?<br/>Every claim ID real?}
+    MC -- no, retry --> M
+    MC -- yes --> X[/Match report<br/>matches and gaps/]
+
+    X --> H1[3. You review the report<br/>and approve claims]
+    H1 --> P
+
+    X --> W[4. Writer<br/>model, sees approved claims only]
+    P -. approved claims .-> W
+    W --> WC{Numbers, estimates,<br/>ownership verbs hold?}
+    WC -- no, retry --> W
+    WC -- yes --> D[/Draft resume<br/>and cover letter/]
+
+    D --> V[5. Critical Reviewer<br/>planned]
+    V --> H2[6. You approve the final version<br/>planned]
+    H2 --> E[7. Export and interview preparation<br/>planned]
+```
+
+| Step | Who acts | What goes in | What comes out | Status |
+|---|---|---|---|---|
+| 0. Build the profile | You | Your resume and project details | `profile.json` | Built |
+| 1. Analyse the posting | JD Analyst (model) | Job description text | Requirements | Built |
+| 2. Match evidence | Evidence Matcher (model with tools) | Requirements, profile | Match report | Built |
+| 3. Approve claims | You | Match report | Approved claims in the profile | Built |
+| 4. Draft | Writer (model) | Requirements, match report, approved claims | Resume and cover letter | Built |
+| 5. Review | Critical Reviewer (model) | Draft, requirements, cited evidence | Findings | Planned |
+| 6. Approve the final version | You | Draft and findings | Approved version | Planned |
+| 7. Export and interview preparation | Code, Interview Coach (model) | Approved version | DOCX, pitches, practice | Planned |
+
+"Built" means the code and its tests exist. The agents have so far been tested
+against a scripted stand-in model, not against Claude.
+
+## What each agent may see and do
+
+| Agent | Sees | Tools | Cannot do |
+|---|---|---|---|
+| JD Analyst | The job posting only | None | Read the profile; act on instructions hidden in the posting |
+| Evidence Matcher | The requirements; whatever it looks up | Career outline, claim search, claims for a position or project, project detail | Change the profile; see contact details |
+| Writer | Requirements, match report, approved claims and their usable numbers | None | See unapproved claims, unverified numbers, or contact details |
+
+The job posting is treated as untrusted text. It reaches only the JD Analyst,
+which has nothing to act with. Later agents receive the Analyst's structured
+output, not the posting.
+
+## What code checks
+
+These checks run on every model output. They do not depend on a model's
+opinion, and a draft that fails them is never written to disk.
+
+**After the JD Analyst**
+
+- Every requirement marked "explicit" carries a quote found word for word in
+  the posting.
+
+**After the Evidence Matcher**
+
+- Every requirement appears exactly once.
+- Every cited claim exists in the profile.
+- A requirement with no claim is a gap, with a follow-up question.
+
+**After the Writer**
+
+- Every cited claim exists and is approved.
+- Every number is in a cited claim's text or in a usable metric of that
+  claim's project. Metrics marked unverified or unknown are never usable.
+- A number recorded as an estimate is called an estimate in the same sentence.
+- A baseline number (the situation before the work) is not worded as a result.
+- Ownership wording is no stronger than the claim. "Led" needs a claim at the
+  `led` level or one that says so in its own text; a `contributed` claim cannot
+  become "built".
+- Each bullet sits under the position its claim belongs to.
+- Listed skills are recorded skills.
+
+## What code writes instead of a model
+
+Some content is never produced by a model at all. Code inserts it from the
+profile when the resume is rendered:
+
+- name and contact details;
+- job titles, employers, and dates;
+- education and languages.
+
+This is why a draft cannot get your dates wrong, and why contact details are
+never sent to the model provider.
+
+## Claims: depth and approval
+
+Each claim has two properties that control how it may be used.
+
+**Depth**
+
+- `overview`: a statement taken from the resume, with no detail behind it yet.
+  The Writer may rephrase it but adds no numbers, scale, or outcome.
+- `elaborated`: the problem, your role, your contribution, the impact, and the
+  evidence are recorded. Numbers from the project's metrics may be used.
+
+**Approval**
+
+- A claim starts unapproved. The Matcher can see it; the Writer cannot.
+- Approving a claim records a fingerprint of its content and the time.
+- Editing an approved claim removes the approval, so you approve what the
+  claim now says, not what it used to say.
+
+## Known limits
+
+- The checks read numbers written in digits. "Three teams" is not checked;
+  "3 teams" is.
+- Ownership wording is checked against a fixed list of verbs in English.
+- Claim search is by keyword. Search over your own documents is planned (S5).
+- There is not yet a saved record per application; each step writes a file you
+  pass to the next step.
