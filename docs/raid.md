@@ -11,7 +11,7 @@ Likelihood and impact use Low, Medium, High.
 
 | ID | Risk | Likelihood | Impact | Mitigation | Status |
 |---|---|---|---|---|---|
-| R1 | A generated document states an achievement, number, or level of ownership the evidence does not support. | High | High | Code checks on numbers, estimate wording, and ownership verbs (S8); only approved claims reach the Writer (S3); human approval before export (S12). | Partly mitigated: approval gate and draft checks built (S3, S8); final approval (S12) not built |
+| R1 | A generated document states an achievement, number, or level of ownership the evidence does not support. | High | High | Code checks on numbers, estimate wording, and ownership verbs (S8); only approved claims reach the Writer (S3); human approval before export (S12). | Mitigated in code: approval gate, draft checks, and final approval tied to the exact draft (S3, S8, S12); unmeasured on real model output |
 | R2 | Text inside a job description instructs the model to change its behaviour. | Medium | Medium | JD Analyst has no tools and no career data; later agents receive only validated structured output (S4); injection reference case (S13). | Partly mitigated; reference case missing |
 | R3 | Confidential employer figures (for example project loss numbers) appear in a resume sent outside the company. | Medium | High | Classify evidence and metrics; block confidential items from output (S5); review at approval (S3). | Open |
 | R4 | Personal and career data is sent to an external model provider. | Certain | Medium | Accepted by the owner for Claude only; contact details kept out of model calls (S7); logs hold IDs, not text (S12); recorded in the system card (S19). | Accepted, with controls to build |
@@ -62,5 +62,5 @@ Likelihood and impact use Low, Medium, High.
 | D5 | Evidence documents the owner can supply | S5, S6 | Not yet collected |
 | D6 | A DOCX library | S15 | Not yet added |
 | D7 | Streamlit | S14 | Installed |
-| D9 | The application record, run log, and reference cases (S11, S12, S13) | S20, the manager agent | Not started |
+| D9 | The application record, run log, and reference cases (S11, S12, S13) | S20, the manager agent | Record and run log built; reference cases not started |
 | D8 | S13 reference cases | Closing S4, S5, S6, S8, S9 | Not started |

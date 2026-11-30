@@ -247,7 +247,7 @@ side-by-side view until the interface exists (S14).
 
 ## Epic 5: Workflow and approval
 
-### S11. Track each application as a saved record (To do)
+### S11. Track each application as a saved record (Built)
 
 As the candidate, I want each application saved with its state so that I can
 stop and continue days later.
@@ -256,12 +256,17 @@ Acceptance criteria:
 
 - An application record holds the job description, the profile version, the
   requirements, the match matrix, drafts, findings, and approvals.
-- States are: profile ready, JD analysed, evidence matched, drafted, reviewed,
-  approved, exported, plus needs clarification, rejected, and failed.
+- States are: new, JD analysed, evidence matched, drafted, reviewed, needs
+  clarification, approved, and rejected. "Exported" is added with S15.
+- A step that fails leaves the state unchanged and records the error, so the
+  step can be retried. (This replaces a separate "failed" state.)
 - Only allowed transitions are possible; an invalid one raises an error.
 - Reloading the application restores it exactly.
+- One command carries an application forward until it needs the candidate.
 
-### S12. Record approvals and runs (To do)
+Open: not yet run against a real model.
+
+### S12. Record approvals and runs (Built)
 
 As the candidate, I want a record of what was approved and how each output was
 produced so that any document can be explained later.
@@ -273,6 +278,10 @@ Acceptance criteria:
   output record IDs, check results, and token counts.
 - The log contains IDs, not the text of claims or contact details.
 - Export is blocked unless the exact draft version has an approval.
+
+Open: export does not exist yet (S15), so the last criterion is met only by
+the "approval is current" check that export will use. The log records
+application, draft, and profile versions, not individual claim IDs.
 
 ## Epic 6: Evaluation
 
@@ -296,7 +305,7 @@ Acceptance criteria:
 
 ## Epic 7: Interface and export
 
-### S14. Use the tool in a browser (To do)
+### S14. Use the tool in a browser (Built, first version)
 
 As the candidate, I want a simple interface so that I do not need the command
 line.
@@ -308,6 +317,10 @@ Acceptance criteria:
 - I can paste a job description, inspect the match matrix, read findings,
   answer clarification questions, compare versions, and approve.
 - Selecting any bullet shows the claims and evidence behind it.
+
+Open: three pages exist (applications, career profile, run log). Not yet in
+the page: editing claims, answering clarification questions in place,
+side-by-side version comparison, and interview preparation.
 
 ### S15. Export approved documents (To do)
 

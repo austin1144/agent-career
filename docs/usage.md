@@ -33,6 +33,49 @@ Run every command from the project folder (the one containing
 Listing claims, approving claims, and running the tests work without a key.
 `analyze-jd`, `match`, `draft`, and `review` call Claude and need one.
 
+## Use the browser interface
+
+The quickest way to use the project is the Streamlit page.
+
+1. Start it from the project folder:
+
+   ```shell
+   uv run streamlit run app.py
+   ```
+
+2. Open the address it prints, normally `http://localhost:8501`. In a GitHub
+   Codespace, VS Code shows a pop-up with **Open in Browser**; if you miss it,
+   open the **Ports** tab and click the globe icon next to port 8501.
+3. Stop it with `Ctrl+C` in the terminal.
+
+The sidebar has three pages:
+
+| Page | What you do there |
+|---|---|
+| Applications | Start an application by pasting a posting, run the agents, read the requirements, the evidence match, each draft version, and the review, then approve the draft |
+| Career profile | See your claims and tracks, filter them, and approve claims |
+| Run log | See every agent run with its model, prompt version, and token counts |
+
+A typical session:
+
+1. Open **Career profile** and approve the claims you stand behind.
+2. Open **Applications**, expand **Start a new application**, fill in the name,
+   the job title, the track, and paste the posting. Click **Create**.
+3. Click **Run next steps**. The agents analyse, match, draft, and review, and
+   stop when they need you. This takes a few minutes.
+4. Read the **Evidence match**, **Draft**, and **Review** tabs. In **Draft**,
+   the **Sources** tab shows the claims behind every line.
+5. If the review asks you questions, add the facts to your profile, approve
+   them, and click **Start again from the match**.
+6. When you are satisfied, click **Approve this draft**.
+
+**Run next steps** is disabled until a Claude API key is in `.env`. Everything
+else on the page works without one. Claims are still edited in `profile.json`;
+the page approves them but does not edit them yet.
+
+The page and the commands below work on the same saved records, so you can
+switch between them freely.
+
 ## Where your files go
 
 Everything personal lives under `data/private/`, which is excluded from Git.
@@ -40,6 +83,9 @@ Everything personal lives under `data/private/`, which is excluded from Git.
 | File | What it is | Who writes it |
 |---|---|---|
 | `data/private/profile.json` | Your career profile | You, by editing the file |
+| `data/private/applications/<name>.json` | The saved record of one application: posting, requirements, match, every draft version, reviews, approval | `new`, `run`, and the browser interface |
+| `data/private/applications/<name>/` | The latest draft as Markdown, for reading | `run` |
+| `data/private/run_log.jsonl` | One line per agent run and step | `run` and the browser interface |
 | `data/private/jobs/<name>.txt` | A job posting, pasted as plain text | You |
 | `data/private/jobs/<name>.requirements.json` | The analysed requirements | `analyze-jd` |
 | `data/private/jobs/<name>.match.json` | The match report | `match` |
@@ -52,7 +98,44 @@ The examples below use it.
 There is no backup of `data/private/`. Keep a copy somewhere outside this
 workspace.
 
-## Run one application
+## Run one application as a tracked record
+
+This is the recommended way from the command line. One record holds the whole
+application, and one command carries it forward.
+
+```shell
+uv run agent-career new acme-po data/private/jobs/acme-po.txt \
+  --title "AI Product Owner" --track product_owner
+uv run agent-career run acme-po
+```
+
+`run` works through analysis, matching, drafting, and review, and stops when
+it needs you. It prints where the application stands and what to do next.
+Run it again after you have acted; it continues from where it stopped.
+
+| Command | When to use it |
+|---|---|
+| `agent-career status` | See every application and what each is waiting for |
+| `agent-career approve-draft acme-po` | Approve the latest reviewed draft, exactly as it is |
+| `agent-career restart acme-po` | Match and draft again after you changed your profile |
+| `agent-career reject acme-po` | Close an application you will not pursue |
+
+What `run` waits for:
+
+- **Approved claims.** It stops before drafting until you have approved some.
+- **Your answers.** If the Reviewer needs a fact that is not on record, the
+  application moves to "needs clarification" and shows the questions.
+- **Your approval.** A reviewed draft waits for `approve-draft`. Approval is
+  refused if the draft no longer passes the code checks, and it stops applying
+  if the draft changes afterwards.
+
+If a step fails, for example because the API key is missing, the record keeps
+everything done so far and `run` retries that step next time.
+
+## Run one application step by step
+
+The individual commands below do the same work one step at a time and pass
+files between steps. They are useful for learning what each agent does.
 
 ### 1. Save the job posting
 
@@ -238,6 +321,12 @@ The profile is a JSON file you edit by hand for now.
 
 | Command | What it does | Needs a key |
 |---|---|---|
+| `agent-career new NAME FILE --title TITLE [--track ID]` | Start a tracked application | No |
+| `agent-career run NAME` | Carry it forward until it needs you | Yes |
+| `agent-career status [NAME]` | Show where applications stand | No |
+| `agent-career approve-draft NAME` | Approve the latest reviewed draft | No |
+| `agent-career restart NAME` | Match and draft again | No |
+| `agent-career reject NAME` | Close an application | No |
 | `agent-career analyze-jd FILE --title TITLE [--out FILE]` | Job posting to requirements | Yes |
 | `agent-career match REQUIREMENTS [--out FILE]` | Requirements to match report | Yes |
 | `agent-career claims` | List claims and approval status | No |
@@ -259,6 +348,7 @@ Writer.
 |---|---|---|
 | An error mentioning the API key or authentication | No key in `.env`, or the key is invalid | Add `ANTHROPIC_API_KEY` to `.env` in the project folder |
 | `No claim is approved for use` | The Writer only uses approved claims | Run `claims`, then `approve` |
+| `cannot go from ... to ...` | The application is not in a state that allows that action | Run `status` to see what it is waiting for |
 | `Unknown track ...` | The track is not defined in the profile | Use one of the listed tracks, or add it under `tracks` |
 | `Unknown claim IDs: [...]` | A typing mistake in an ID | Copy the ID from `claims` |
 | A long list of validation errors when running `match` or `draft` | The input file was not produced by this project's commands | Re-create it with `analyze-jd` or `match` |

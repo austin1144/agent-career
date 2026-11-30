@@ -14,6 +14,7 @@ from pydantic_ai.models import Model
 
 from agent_career.agents import profile_tools
 from agent_career.agents.jd_analyst import DEFAULT_MODEL
+from agent_career.agents.runs import record_run
 from agent_career.schemas.draft import ApplicationDraft, draft_items, draft_problems
 from agent_career.schemas.job import JobRequirements
 from agent_career.schemas.knowledge_base import (
@@ -228,4 +229,5 @@ def write_application(
         deps=WriterDeps(profile=profile),
         model=chosen_model,
     )
+    record_run("writer", PROMPT_VERSION, result)
     return result.output

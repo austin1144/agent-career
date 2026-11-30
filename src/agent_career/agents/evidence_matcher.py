@@ -13,6 +13,7 @@ from pydantic_ai.models import Model
 
 from agent_career.agents import profile_tools
 from agent_career.agents.jd_analyst import DEFAULT_MODEL
+from agent_career.agents.runs import record_run
 from agent_career.schemas.job import JobRequirements
 from agent_career.schemas.knowledge_base import CareerProfile
 from agent_career.schemas.match import (
@@ -153,4 +154,5 @@ def match_evidence(
         model=chosen_model,
         usage_limits=UsageLimits(request_limit=MAX_MODEL_REQUESTS),
     )
+    record_run("evidence_matcher", PROMPT_VERSION, result)
     return build_report(result.output, requirements, profile)

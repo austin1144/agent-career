@@ -22,7 +22,9 @@ tool-using agents, deterministic guardrails, human approval, and evaluation.
 | Writer: resume and cover letter from approved claims, checked by code | Built |
 | Critical Reviewer and the review-and-revise loop, run by code | Built |
 | Job-function tracks: one profile, several tailored resumes | Built |
-| Final approval, DOCX export, interview preparation, manager agent | Planned |
+| Tracked application record, code-run workflow, final approval, run log | Built |
+| Browser interface (Streamlit) | Built, first version |
+| DOCX export, evidence search, interview preparation, manager agent | Planned |
 
 The agents are built with Pydantic AI and call Claude. Their tests use a
 scripted stand-in model, so the test suite needs no API key. The agents have
@@ -34,7 +36,10 @@ not yet been run against Claude.
 uv sync
 uv run pytest
 uv run agent-career claims
+uv run streamlit run app.py
 ```
+
+The last command opens the browser interface.
 
 To run the agents, add a Claude API key to `.env` and follow the
 [usage guide](docs/usage.md).
@@ -63,7 +68,11 @@ To run the agents, add a Claude API key to `.env` and follow the
 | `src/agent_career/agents/writer.py` | Writer agent |
 | `src/agent_career/schemas/review.py` | Review findings, their checks, and the review-and-revise loop |
 | `src/agent_career/agents/reviewer.py` | Critical Reviewer agent |
+| `src/agent_career/agents/runs.py` | Collects a record of each agent run for the run log |
+| `src/agent_career/schemas/application.py` | The saved application record, its states, and allowed moves |
+| `src/agent_career/workflow/pipeline.py` | The orchestrator: runs the steps, final approval, run log |
 | `src/agent_career/cli.py` | Command-line interface |
+| `app.py` | Browser interface (Streamlit) |
 
 ## Development
 

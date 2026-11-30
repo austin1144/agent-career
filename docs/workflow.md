@@ -49,7 +49,7 @@ flowchart TD
     VC -- rewrite, at most twice --> W
     VC -- a fact is missing --> Q[You answer a question<br/>and add it to the profile]
     Q --> P
-    VC -- none --> H2[6. You approve the final version<br/>planned]
+    VC -- none --> H2[6. You approve the final version]
     H2 --> E[7. Export and interview preparation<br/>planned]
 ```
 
@@ -61,11 +61,54 @@ flowchart TD
 | 3. Approve claims | You | Match report | Approved claims in the profile | Built |
 | 4. Draft | Writer (model) | Requirements, match report, approved claims | Resume and cover letter | Built |
 | 5. Review and revise | Critical Reviewer and Writer (models), loop run by code | Draft, requirements, cited claims | Findings, revised versions, questions for you | Built |
-| 6. Approve the final version | You | Draft and findings | Approved version | Planned |
+| 6. Approve the final version | You | Draft and findings | Approval tied to the exact draft | Built |
 | 7. Export and interview preparation | Code, Interview Coach (model) | Approved version | DOCX, pitches, practice | Planned |
 
 "Built" means the code and its tests exist. The agents have so far been tested
 against a scripted stand-in model, not against Claude.
+
+## The orchestrator
+
+A small piece of plain code runs the steps in order. It is the only thing that
+decides which agent runs next; no agent calls another or chooses the next step.
+
+Each application is one saved record with a state. The orchestrator runs
+agent steps until the application needs you, saves the record after every
+step, and then stops.
+
+```mermaid
+stateDiagram-v2
+    [*] --> new
+    new --> jd_analyzed: JD Analyst
+    jd_analyzed --> evidence_matched: Evidence Matcher
+    evidence_matched --> drafted: Writer (needs approved claims)
+    drafted --> reviewed: review loop finished
+    drafted --> needs_clarification: a fact is missing
+    drafted --> evidence_matched: draft failed the code checks
+    reviewed --> approved: you approve
+    reviewed --> jd_analyzed: you start again
+    needs_clarification --> jd_analyzed: you start again
+    approved --> jd_analyzed: you start again
+```
+
+Any state except "rejected" can also move to "rejected" when you close the
+application.
+
+Rules the record enforces:
+
+- Only the moves in the diagram are possible. Anything else is refused with a
+  message.
+- Drafting waits until at least one claim is approved.
+- Only a reviewed draft can be approved, and only if it still passes the code
+  checks against the profile as it is today.
+- An approval stores a fingerprint of the draft. If the draft changes, the
+  approval no longer counts.
+- A step that fails leaves the state where it was and records the error, so
+  the same step is retried on the next run.
+
+Every agent run and every step is written to a run log with the agent, prompt
+version, model, token counts, and the application and profile versions. The
+log holds no claim text, posting text, or contact details.
 
 ## What each agent may see and do
 
@@ -197,7 +240,7 @@ manager is measured against.
   "3 teams" is.
 - Ownership wording is checked against a fixed list of verbs in English.
 - Claim search is by keyword. Search over your own documents is planned (S5).
-- There is not yet a saved record per application; each step writes a file you
-  pass to the next step.
 - Answers to the Reviewer's questions are added to the profile by hand.
-- A passed review is not an approval; the final approval step is planned.
+- A passed review is not an approval; you approve the draft yourself.
+- The browser interface approves claims but does not edit them yet.
+- Export to DOCX is planned; drafts are Markdown today.
