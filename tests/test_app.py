@@ -88,3 +88,36 @@ def test_new_application_can_be_created_from_the_page(data_dir) -> None:
     created = ApplicationStore(data_dir / "applications").load("beta-engineer")
     assert created.target_title == "Senior ML Engineer"
     assert created.state.value == "new"
+
+
+def test_a_claim_can_be_edited_and_approved_from_the_page(data_dir) -> None:
+    at = AppTest.from_file(APP, default_timeout=30).run()
+    at.sidebar.radio[0].set_value("Career profile").run()
+    next(s for s in at.selectbox if s.label == "Claim to edit").set_value("ds-unapproved").run()
+
+    at.text_area[0].set_value("Developed pricing models in Python.")
+    next(c for c in at.checkbox if c.label.startswith("Approve this claim")).check()
+    next(b for b in at.button if b.label == "Save claim").click().run()
+
+    assert not at.exception
+    profile = load_profile(data_dir / "profile.json")
+    claim = next(c for c in profile.claims if c.claim_id == "ds-unapproved")
+    assert claim.text == "Developed pricing models in Python."
+    assert claim.approved_for_use
+    assert any("Saved ds-unapproved and approved it" in s.value for s in at.success)
+    assert list((data_dir / "profile_history").glob("*.json"))
+
+
+def test_editing_an_approved_claim_from_the_page_unapproves_it(data_dir) -> None:
+    at = AppTest.from_file(APP, default_timeout=30).run()
+    at.sidebar.radio[0].set_value("Career profile").run()
+    next(s for s in at.selectbox if s.label == "Claim to edit").set_value("po-roadmap").run()
+
+    at.text_area[0].set_value("Own the roadmap for pricing products.")
+    next(b for b in at.button if b.label == "Save claim").click().run()
+
+    assert not at.exception
+    profile = load_profile(data_dir / "profile.json")
+    claim = next(c for c in profile.claims if c.claim_id == "po-roadmap")
+    assert claim.text == "Own the roadmap for pricing products."
+    assert not claim.approved_for_use

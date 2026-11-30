@@ -99,8 +99,9 @@ Acceptance criteria:
 - Only approved claims are offered to the Writer.
 - The profile version increases on every approved change.
 
-Open: claims are edited by hand in the JSON file until the interface exists
-(S14); the Writer gate is in place.
+Open: only wording, ownership level, and role lens can be edited in the
+interface; adding a claim, and changing metrics or evidence, is still done in
+the JSON file.
 
 ## Epic 2: Job description analysis
 
@@ -318,7 +319,7 @@ Acceptance criteria:
 - Selecting any bullet shows the claims and evidence behind it.
 
 Open: three pages exist (applications, career profile, run log). Not yet in
-the page: editing claims, answering clarification questions in place,
+the page: adding claims, answering clarification questions in place,
 side-by-side version comparison, and interview preparation.
 
 ### S15. Export approved documents (Built)

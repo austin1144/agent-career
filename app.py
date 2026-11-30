@@ -24,8 +24,12 @@ from agent_career.schemas.application import (
 )
 from agent_career.schemas.draft import draft_items, render_cover_letter, render_resume
 from agent_career.schemas.knowledge_base import (
+    HISTORY_FOLDER,
     CareerProfile,
+    OwnershipLevel,
+    RoleLens,
     approve_claims,
+    edit_claim,
     experience_years,
     get_track,
     load_profile,
@@ -92,8 +96,70 @@ def claim_rows(profile: CareerProfile) -> list[dict[str, object]]:
 # --- Profile page ------------------------------------------------------------
 
 
+def edit_claim_section(profile: CareerProfile) -> None:
+    st.subheader("Edit a claim")
+    claims = {claim.claim_id: claim for claim in profile.claims}
+    claim_id = st.selectbox("Claim to edit", list(claims))
+    claim = claims[claim_id]
+    levels = [level.value for level in OwnershipLevel]
+    lenses = ["none", *[lens.value for lens in RoleLens]]
+    status = "approved" if claim.approved_for_use else "not approved"
+    st.caption(f"Currently {status}. Depth: {claim.depth.value}.")
+
+    # Keys include the claim ID so the fields refresh when another claim is chosen.
+    with st.form(f"edit_claim_{claim_id}"):
+        text = st.text_area("Wording", value=claim.text, height=110, key=f"text_{claim_id}")
+        left, right = st.columns(2)
+        level = left.selectbox(
+            "Ownership level",
+            levels,
+            index=levels.index(claim.ownership_level.value),
+            key=f"level_{claim_id}",
+            help="led, owned, built, contributed, supported. A draft may not use "
+            "stronger wording than this level allows.",
+        )
+        lens = right.selectbox(
+            "Role lens",
+            lenses,
+            index=lenses.index(claim.role_lens.value if claim.role_lens else "none"),
+            key=f"lens_{claim_id}",
+        )
+        approve = st.checkbox(
+            "Approve this claim as written above", key=f"approve_{claim_id}"
+        )
+        if not st.form_submit_button("Save claim"):
+            return
+        try:
+            changed = edit_claim(
+                profile,
+                claim_id,
+                text=text,
+                ownership_level=OwnershipLevel(level),
+                role_lens=None if lens == "none" else RoleLens(lens),
+                clear_role_lens=lens == "none",
+            )
+        except ValueError as error:
+            st.error(str(error))
+            return
+        newly_approved = approve_claims(profile, [claim_id]) if approve else []
+        if not changed and not newly_approved:
+            st.info("Nothing changed.")
+            return
+        save_profile(profile, paths.profile_path())
+        st.session_state["profile_message"] = (
+            f"Saved {claim_id}"
+            + (" and approved it." if approve else "; it is not approved.")
+            + f" The profile is now version {profile.version}."
+        )
+        st.rerun()
+
+
+
 def profile_page(profile: CareerProfile) -> None:
     st.header("Career profile")
+    message = st.session_state.pop("profile_message", None)
+    if message:
+        st.success(message)
     approved = sum(1 for claim in profile.claims if claim.approved_for_use)
     years = experience_years(profile)
     first, second, third, fourth = st.columns(4)
@@ -105,8 +171,8 @@ def profile_page(profile: CareerProfile) -> None:
     st.subheader("Claims")
     st.caption(
         "The Writer uses approved claims only. Approve a claim when you could defend "
-        "it, as written, in an interview. To change a claim, edit profile.json; an "
-        "edited claim becomes unapproved again."
+        "it, as written, in an interview. Editing a claim removes its approval, so "
+        "you approve the new wording."
     )
     rows = claim_rows(profile)
     lenses = sorted({row["Lens"] for row in rows if row["Lens"]})
@@ -133,6 +199,8 @@ def profile_page(profile: CareerProfile) -> None:
             st.success(f"Approved {len(chosen)} claim(s).")
             st.rerun()
 
+    edit_claim_section(profile)
+
     st.subheader("Tracks")
     st.dataframe(
         [
@@ -147,6 +215,17 @@ def profile_page(profile: CareerProfile) -> None:
         hide_index=True,
         width="stretch",
     )
+
+    st.subheader("Earlier versions")
+    history = paths.profile_path().parent / HISTORY_FOLDER
+    saved = sorted(history.glob("*.json")) if history.exists() else []
+    if saved:
+        st.write(
+            f"{len(saved)} earlier version(s) are kept in `{history}`: "
+            + ", ".join(path.stem.split(".")[-1] for path in saved)
+        )
+    else:
+        st.write("None yet. Each change made from now on keeps the version it replaced.")
 
     st.subheader("Experience")
     for job in profile.employment:

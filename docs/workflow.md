@@ -262,5 +262,4 @@ manager is measured against.
 - Claim search is by keyword. Search over your own documents is planned (S5).
 - Answers to the Reviewer's questions are added to the profile by hand.
 - A passed review is not an approval; you approve the draft yourself.
-- The browser interface approves claims but does not edit them yet.
 - The designed PDF has one template. The DOCX export is deliberately plain.

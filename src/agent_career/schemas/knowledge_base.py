@@ -1,4 +1,5 @@
 import hashlib
+import re
 from collections.abc import Callable, Iterable, Sequence
 from datetime import UTC, datetime
 from enum import StrEnum
@@ -377,8 +378,59 @@ def approve_claims(
     return newly_approved
 
 
+def edit_claim(
+    profile: CareerProfile,
+    claim_id: str,
+    *,
+    text: str | None = None,
+    ownership_level: OwnershipLevel | None = None,
+    role_lens: RoleLens | None = None,
+    clear_role_lens: bool = False,
+) -> bool:
+    """Change a claim's wording, ownership level or role lens.
+
+    An edit removes the claim's approval, because the approval covered the old
+    content. Returns True, and raises the profile version, if anything changed.
+    """
+    claim = next((c for c in profile.claims if c.claim_id == claim_id), None)
+    if claim is None:
+        raise ValueError(f"Unknown claim ID: {claim_id!r}")
+    before = claim.content_hash()
+    if text is not None:
+        cleaned = text.strip()
+        if not cleaned:
+            raise ValueError("A claim cannot be empty.")
+        claim.text = cleaned
+    if ownership_level is not None:
+        claim.ownership_level = ownership_level
+    if clear_role_lens:
+        claim.role_lens = None
+    elif role_lens is not None:
+        claim.role_lens = role_lens
+    if claim.content_hash() == before:
+        return False
+    claim.approved_for_use = False
+    claim.approved_hash = None
+    claim.approved_at = None
+    profile.version += 1
+    return True
+
+
+HISTORY_FOLDER = "profile_history"
+
+
 def save_profile(profile: CareerProfile, path: Path) -> None:
+    """Write the profile. The version it replaces is first copied to the history folder."""
     path.parent.mkdir(parents=True, exist_ok=True)
+    if path.exists():
+        previous = path.read_text(encoding="utf-8")
+        match = re.search(r'^  "version": (\d+)', previous, re.MULTILINE)
+        if match and int(match.group(1)) != profile.version:
+            history = path.parent / HISTORY_FOLDER
+            history.mkdir(exist_ok=True)
+            snapshot = history / f"{path.stem}.v{match.group(1)}.json"
+            if not snapshot.exists():
+                snapshot.write_text(previous, encoding="utf-8")
     path.write_text(profile.model_dump_json(indent=2) + "\n", encoding="utf-8")
 
 

@@ -53,7 +53,7 @@ The sidebar has three pages:
 | Page | What you do there |
 |---|---|
 | Applications | Start an application by pasting a posting, run the agents, read the requirements, the evidence match, each draft version, and the review, then approve the draft |
-| Career profile | See your claims and tracks, filter them, and approve claims |
+| Career profile | See your claims and tracks, filter them, edit a claim, and approve claims |
 | Run log | See every agent run with its model, prompt version, and token counts |
 
 A typical session:
@@ -76,8 +76,7 @@ with the claims that support it, their evidence, and the lines of the draft
 that use them.
 
 **Run next steps** is disabled until a Claude API key is in `.env`. Everything
-else on the page works without one. Claims are still edited in `profile.json`;
-the page approves them but does not edit them yet.
+else on the page works without one.
 
 The page and the commands below work on the same saved records, so you can
 switch between them freely.
@@ -88,7 +87,8 @@ Everything personal lives under `data/private/`, which is excluded from Git.
 
 | File | What it is | Who writes it |
 |---|---|---|
-| `data/private/profile.json` | Your career profile | You, by editing the file |
+| `data/private/profile.json` | Your career profile | You, in the browser page or by editing the file |
+| `data/private/profile_history/` | Earlier versions of the profile | Kept automatically on every change |
 | `data/private/applications/<name>.json` | The saved record of one application: posting, requirements, match, every draft version, reviews, approval | `new`, `run`, and the browser interface |
 | `data/private/applications/<name>/` | The latest draft as Markdown, for reading | `run` |
 | `data/private/applications/<name>/export/` | `resume.pdf`, `cover_letter.pdf`, `resume.docx`, `cover_letter.docx`, `traceability.csv` | `export` and the browser interface |
@@ -341,6 +341,31 @@ Fira Sans, is bundled in `templates/fonts/` under the SIL Open Font License.
 
 Keep letter-spacing on headings small. Wide spacing makes the PDF's text read
 as separate letters to resume-parsing software.
+
+## Edit and approve claims
+
+**In the browser.** On the **Career profile** page, under **Edit a claim**:
+
+1. Choose the claim.
+2. Change the wording, the ownership level, or the role lens.
+3. Tick **Approve this claim as written above** if you stand behind it.
+4. Click **Save claim**.
+
+Saving an edit without ticking the box leaves the claim unapproved, even if it
+was approved before: an approval covers the exact wording it was given for.
+
+**Never set the approval fields by hand.** In `profile.json`, leave
+`approved_for_use`, `approved_hash`, and `approved_at` alone. Approval is valid
+only when all three agree, and the fingerprint is calculated from the claim's
+content, so a hand-written value is ignored. Use the page or
+`agent-career approve`.
+
+**Earlier versions.** The profile has a version number that goes up with every
+approval and every edit made through the page or the commands. The version
+being replaced is copied to `data/private/profile_history/`, for example
+`profile.v4.json`, so you can look back or restore one by copying it over
+`profile.json`. A change you type directly into `profile.json` does not raise
+the version and is not kept in the history.
 
 ## Edit your profile
 
