@@ -16,6 +16,8 @@ from agent_career.knowledge_base import (
     MetricKind,
     OwnershipLevel,
     Record,
+    Track,
+    experience_years,
 )
 
 
@@ -150,7 +152,7 @@ def _project_metrics(profile: CareerProfile, claims: list[CareerClaim]) -> list[
     return [m for m in profile.metrics if m.metric_id in metric_ids and m.value is not None]
 
 
-def _profile_years(profile: CareerProfile) -> set[float]:
+def _calendar_years(profile: CareerProfile) -> set[float]:
     dates = [
         date
         for job in profile.employment
@@ -190,10 +192,16 @@ def _check_text(
     firm = {m.value for m in usable if m.impact_status is not ImpactStatus.ESTIMATED}
     estimated = {m.value for m in usable if m.impact_status is ImpactStatus.ESTIMATED}
     baseline = {m.value for m in usable if m.kind is MetricKind.BASELINE}
-    allowed = from_claim_text | firm | estimated | _profile_years(profile)
+    allowed = from_claim_text | firm | estimated | _calendar_years(profile)
+    # Years worked are calculated from the record, and only count as support in
+    # a sentence that is talking about years.
+    years_worked = {float(n) for n in experience_years(profile).values()}
 
     for sentence in _sentences(text):
+        speaks_of_years = bool(re.search(r"\byears?\b", sentence, re.IGNORECASE))
         for number in sorted(numbers_in(sentence)):
+            if number in years_worked and speaks_of_years:
+                continue
             if number not in allowed:
                 problem(
                     "unsupported_number",
@@ -322,7 +330,9 @@ def _period(start: str, end: str | None) -> str:
     return f"{start} to {end or 'present'}"
 
 
-def render_resume(draft: ResumeDraft, profile: CareerProfile) -> str:
+def render_resume(
+    draft: ResumeDraft, profile: CareerProfile, track: Track | None = None
+) -> str:
     """Build the resume as Markdown.
 
     Names, contact details, titles, employers, dates, education and languages
@@ -336,15 +346,18 @@ def render_resume(draft: ResumeDraft, profile: CareerProfile) -> str:
         details = [contact.phone, contact.email, contact.location, contact.linkedin, contact.github]
         lines.append(" | ".join(detail for detail in details if detail))
         lines.append("")
-    if profile.headline:
-        lines += [f"**{profile.headline}**", ""]
+    headline = track.headline if track else profile.headline
+    if headline:
+        lines += [f"**{headline}**", ""]
     lines += ["## Profile", "", draft.summary.text, "", "## Experience", ""]
 
     for job in profile.employment:
         for position in job.positions:
+            title = position.title
+            if position.role_note and (track is None or track.show_role_notes):
+                title += f" ({position.role_note})"
             lines.append(
-                f"### {position.title}, {job.employer} "
-                f"({_period(position.start, position.end)})"
+                f"### {title}, {job.employer} ({_period(position.start, position.end)})"
             )
             lines.append("")
             for bullet in bullets.get(position.position_id, []):

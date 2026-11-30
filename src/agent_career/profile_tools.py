@@ -88,6 +88,7 @@ def career_outline(profile: CareerProfile) -> dict[str, object]:
             {
                 "position_id": position.position_id,
                 "title": position.title,
+                "role_note": position.role_note,
                 "employer": job.employer,
                 "period": _period(position.start, position.end),
                 "claim_count": sum(

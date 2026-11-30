@@ -16,10 +16,15 @@ from agent_career import profile_tools
 from agent_career.draft import ApplicationDraft, draft_problems
 from agent_career.jd_analyst import DEFAULT_MODEL
 from agent_career.job import JobRequirements
-from agent_career.knowledge_base import CareerProfile, ImpactStatus
+from agent_career.knowledge_base import (
+    CareerProfile,
+    ImpactStatus,
+    Track,
+    experience_years,
+)
 from agent_career.match import EvidenceMatchReport
 
-PROMPT_VERSION = "writer-v1"
+PROMPT_VERSION = "writer-v2"
 
 INSTRUCTIONS = """\
 You write a resume and a cover letter for one job, using only the facts you are
@@ -47,6 +52,18 @@ Rules that are checked by code after you answer:
 - A claim with depth "overview" is all that is known: you may rephrase it and
   tailor its emphasis to the job, but add no detail, scale or outcome.
 - List only skills from the recorded skills.
+- "experience_years" is calculated from the employment record. You may state
+  those numbers of years; state no other length of experience.
+
+Tailoring to the job function (when a "track" is given):
+- The track names the function the candidate is applying for. Lead the summary,
+  each position's bullets, and the cover letter with claims marked
+  "emphasis": "primary".
+- Claims marked "secondary" are still true and may be used, briefly and lower
+  down, where they support the job.
+- List the track's key_skills first.
+- The track changes emphasis only. Job titles and dates are fixed by the
+  record; do not describe the candidate as having held a title they did not.
 
 Writing:
 - Order bullets within a position by relevance to the mandatory requirements.
@@ -90,7 +107,10 @@ class NoApprovedClaimsError(Exception):
 
 
 def writer_facts(
-    requirements: JobRequirements, report: EvidenceMatchReport, profile: CareerProfile
+    requirements: JobRequirements,
+    report: EvidenceMatchReport,
+    profile: CareerProfile,
+    track: Track | None = None,
 ) -> dict[str, object]:
     """Everything the Writer is allowed to see. Unapproved claims are left out."""
     approved = [claim for claim in profile.claims if claim.approved_for_use]
@@ -101,6 +121,10 @@ def writer_facts(
         entry = profile_tools.claim_summary(profile, claim)
         entry.pop("approved_for_use")
         entry["position_id"] = claim.position_id
+        if track:
+            entry["emphasis"] = (
+                "primary" if claim.role_lens is track.preferred_lens else "secondary"
+            )
         if claim.project_id:
             details = profile_tools.project_details(profile, claim.project_id) or {}
             entry["numbers"] = [
@@ -127,6 +151,16 @@ def writer_facts(
 
     outline = profile_tools.career_outline(profile)
     return {
+        "track": (
+            {
+                "applying_as": track.headline,
+                "focus": track.preferred_lens.value,
+                "key_skills": track.key_skills,
+            }
+            if track
+            else None
+        ),
+        "experience_years": experience_years(profile),
         "job_title": requirements.job_title,
         "company": requirements.company,
         "job_summary": requirements.summary,
@@ -152,13 +186,14 @@ def write_application(
     report: EvidenceMatchReport,
     profile: CareerProfile,
     model: Model | str | None = None,
+    track: Track | None = None,
 ) -> ApplicationDraft:
     if not any(claim.approved_for_use for claim in profile.claims):
         raise NoApprovedClaimsError(
             "No claim is approved for use. Approve claims first: "
             "`agent-career claims` lists them, `agent-career approve <id>` approves."
         )
-    facts = writer_facts(requirements, report, profile)
+    facts = writer_facts(requirements, report, profile, track)
     chosen_model = model or os.environ.get("AGENT_CAREER_MODEL", DEFAULT_MODEL)
     result = writer.run_sync(
         f"<facts>\n{json.dumps(facts, indent=2, default=str)}\n</facts>",

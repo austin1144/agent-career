@@ -100,7 +100,7 @@ def _draft(args: argparse.Namespace) -> None:
 
     from agent_career.draft import render_cover_letter, render_resume
     from agent_career.job import JobRequirements
-    from agent_career.knowledge_base import load_profile
+    from agent_career.knowledge_base import get_track, load_profile
     from agent_career.match import EvidenceMatchReport
     from agent_career.writer import NoApprovedClaimsError, write_application
 
@@ -112,7 +112,11 @@ def _draft(args: argparse.Namespace) -> None:
     )
     profile = load_profile(args.profile)
     try:
-        draft = write_application(requirements, report, profile)
+        track = get_track(profile, args.track) if args.track else None
+    except ValueError as error:
+        sys.exit(str(error))
+    try:
+        draft = write_application(requirements, report, profile, track=track)
     except NoApprovedClaimsError as error:
         sys.exit(str(error))
     except UnexpectedModelBehavior as error:
@@ -124,7 +128,7 @@ def _draft(args: argparse.Namespace) -> None:
     args.out_dir.mkdir(parents=True, exist_ok=True)
     files = {
         "draft.json": draft.model_dump_json(indent=2) + "\n",
-        "resume.md": render_resume(draft.resume, profile),
+        "resume.md": render_resume(draft.resume, profile, track),
         "cover_letter.md": render_cover_letter(draft.cover_letter, profile),
     }
     for name, content in files.items():
@@ -173,6 +177,9 @@ def main() -> None:
     draft.add_argument("requirements_file", type=Path, help="JSON written by analyze-jd")
     draft.add_argument("match_file", type=Path, help="JSON written by match")
     draft.add_argument("--out-dir", type=Path, required=True, help="Folder for the draft")
+    draft.add_argument(
+        "--track", help="Job function to tailor for, e.g. engineering or product_owner"
+    )
     draft.add_argument("--profile", type=Path, default=DEFAULT_PROFILE)
     draft.set_defaults(run=_draft)
 

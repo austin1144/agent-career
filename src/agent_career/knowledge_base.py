@@ -179,6 +179,9 @@ class Position(Record):
     title: str = Field(min_length=1)
     start: PartialDate
     end: PartialDate | None = None  # None means current
+    # Work done beyond the official title, e.g. "AI product owner responsibilities".
+    # Shown next to the title; the title itself is never changed.
+    role_note: str | None = None
     summary: str | None = None
 
 
@@ -214,6 +217,16 @@ class Skill(Record):
     self_rating: int | None = Field(default=None, ge=1, le=5)
 
 
+class Track(Record):
+    """A job function to tailor for. It changes emphasis, never facts."""
+
+    track_id: str = Field(min_length=1)
+    headline: str = Field(min_length=1)
+    preferred_lens: RoleLens
+    key_skills: list[str] = Field(default_factory=list)
+    show_role_notes: bool = True
+
+
 class CareerProfile(Record):
     profile_id: str = Field(min_length=1)
     version: int = Field(default=1, ge=1)
@@ -225,6 +238,7 @@ class CareerProfile(Record):
     training: list[Training] = Field(default_factory=list)
     languages: list[Language] = Field(default_factory=list)
     skills: list[Skill] = Field(default_factory=list)
+    tracks: list[Track] = Field(default_factory=list)
     projects: list[Project] = Field(default_factory=list)
     claims: list[CareerClaim] = Field(default_factory=list)
     metrics: list[Metric] = Field(default_factory=list)
@@ -249,6 +263,13 @@ class CareerProfile(Record):
             lambda record: record.position_id,
             "positions",
         )
+
+        _unique_ids(self.tracks, lambda record: record.track_id, "tracks")
+        skill_names = {skill.name for skill in self.skills}
+        for track in self.tracks:
+            _require_known_ids(
+                track.key_skills, skill_names, f"track {track.track_id} key_skills"
+            )
 
         for claim in self.claims:
             if claim.project_id is not None and claim.project_id not in project_ids:
@@ -297,6 +318,39 @@ def _require_known_ids(
     unknown_ids = set(referenced_ids) - known_ids
     if unknown_ids:
         raise ValueError(f"{context} references unknown IDs: {sorted(unknown_ids)}")
+
+
+def _month_index(date: str, *, end_of_period: bool) -> int:
+    year, _, month = date.partition("-")
+    if month:
+        return int(year) * 12 + int(month) - 1
+    return int(year) * 12 + (12 if end_of_period else 0)
+
+
+def experience_years(profile: CareerProfile, today: datetime | None = None) -> dict[str, int]:
+    """Whole years worked, calculated from employment dates.
+
+    Returns the total under "total" and one entry per employer. Gaps between
+    jobs are not counted, so this is time employed, not time since the first job.
+    """
+    now = today or datetime.now(UTC)
+    current = now.year * 12 + now.month - 1
+    months: dict[str, int] = {}
+    for job in profile.employment:
+        start = _month_index(job.start, end_of_period=False)
+        end = _month_index(job.end, end_of_period=True) if job.end else current
+        months[job.employer] = months.get(job.employer, 0) + max(end - start, 0)
+    years = {employer: count // 12 for employer, count in months.items()}
+    years["total"] = sum(months.values()) // 12
+    return years
+
+
+def get_track(profile: CareerProfile, track_id: str) -> Track:
+    for track in profile.tracks:
+        if track.track_id == track_id:
+            return track
+    available = ", ".join(track.track_id for track in profile.tracks) or "none defined"
+    raise ValueError(f"Unknown track {track_id!r}. Available: {available}")
 
 
 def approve_claims(

@@ -15,6 +15,7 @@ The rule the whole product enforces: **no evidence, no claim.**
 - A structured career knowledge base (profile, claims, metrics, evidence).
 - Five agents: JD Analyst, Evidence Matcher, Writer, Critical Reviewer,
   Interview Coach.
+- A manager agent that delegates to those agents (later stage; see S20).
 - Retrieval over the user's own evidence documents, with citations.
 - A workflow with human approval before anything is treated as final.
 - An evaluation set and a regression run.
@@ -176,6 +177,12 @@ Acceptance criteria:
 - An overview claim is used at the strength written and gets no numbers.
 - Employment order and dates match the profile exactly.
 - Contact details are not sent to the model; they are inserted at export.
+- A track tailors the draft to a job function: it sets the headline, the
+  leading role lens, and the key skills, and leaves titles, employers, dates,
+  and claim content unchanged.
+- A position's role note is printed beside its official title, never in place
+  of it.
+- Years of experience come from a calculation over employment dates.
 
 Open: not yet run against a real model; output is Markdown until DOCX export
 (S15).
@@ -350,3 +357,39 @@ Acceptance criteria:
   latest regression results.
 - Lists each risk control and the story that implements it.
 - Is updated whenever an agent, prompt, or model changes.
+
+## Epic 10: Manager agent (later stage)
+
+Build this after the code-controlled workflow (S11, S12) and the regression
+run (S13) are done. The manager replaces the fixed order of steps, not the
+checks: every rule it must respect is already enforced in code by then, and
+the fixed workflow stays available as the baseline to compare against.
+
+### S20. Delegate an application to a manager agent (To do)
+
+As the candidate, I want to hand a job posting to one agent and let it decide
+which specialist to call next so that I learn how delegation works and can
+compare it with the fixed workflow.
+
+Acceptance criteria:
+
+- I give the manager a goal, such as "prepare an application for this
+  posting", and it decides which agent to call and in what order.
+- Each specialist (JD Analyst, Evidence Matcher, Writer, Critical Reviewer) is
+  exposed to the manager as a tool; the manager does no analysis, matching, or
+  writing itself.
+- The manager works through the application record (S11). It cannot make a
+  state transition the record does not allow.
+- The manager cannot approve a claim, approve a draft, edit the profile, or
+  export. When one of those is needed it stops and asks me.
+- Every specialist output still passes its own code check; the manager cannot
+  skip or override a check.
+- The manager never sees the job posting text or contact details; it handles
+  record IDs and summaries.
+- A run has a limit on model requests and on cost, and stops with a clear
+  message when it reaches either.
+- Every delegation is logged with the manager's stated reason (S12).
+- On the reference cases (S13), the manager's results meet the same thresholds
+  as the fixed workflow, and the report compares the two on quality, number of
+  model requests, and cost.
+

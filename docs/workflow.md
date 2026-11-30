@@ -110,8 +110,12 @@ Some content is never produced by a model at all. Code inserts it from the
 profile when the resume is rendered:
 
 - name and contact details;
+- the headline, taken from the chosen track;
 - job titles, employers, and dates;
 - education and languages.
+
+Years of experience are calculated by code from the employment dates. The
+Writer may state those numbers and no other length of experience.
 
 This is why a draft cannot get your dates wrong, and why contact details are
 never sent to the model provider.
@@ -133,6 +137,31 @@ Each claim has two properties that control how it may be used.
 - Approving a claim records a fingerprint of its content and the time.
 - Editing an approved claim removes the approval, so you approve what the
   claim now says, not what it used to say.
+
+## Tracks: one profile, several job functions
+
+A track tailors a draft to a job function, such as engineering or product
+ownership. It changes emphasis and never facts:
+
+- claims whose role lens matches the track lead; the rest are supporting;
+- the track's headline and key skills are used;
+- titles, employers, and dates are identical in every track.
+
+When the work in a position went beyond its official title, the position
+carries a role note that is printed beside the title. The title itself is not
+replaced, so every version of the resume agrees with references and public
+profiles.
+
+## Later: a manager agent
+
+Today the order of steps is fixed, and you run them. A later stage (story S20
+in the [backlog](scope.md)) adds a manager agent that is given a goal and
+decides which specialist to call next.
+
+The manager will change who chooses the order, and nothing else. Approval
+gates, the code checks, and the limits on what each agent may see stay where
+they are, enforced in code. The fixed workflow remains as the baseline the
+manager is measured against.
 
 ## Known limits
 

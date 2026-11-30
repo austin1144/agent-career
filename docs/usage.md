@@ -117,6 +117,18 @@ uv run agent-career draft \
   --out-dir data/private/jobs/acme-po
 ```
 
+To tailor the draft to a job function, add `--track`:
+
+```shell
+uv run agent-career draft \
+  data/private/jobs/acme-po.requirements.json \
+  data/private/jobs/acme-po.match.json \
+  --out-dir data/private/jobs/acme-po \
+  --track product_owner
+```
+
+See [Apply for more than one job function](#apply-for-more-than-one-job-function).
+
 This writes three files to the folder:
 
 - `resume.md`: the resume, with your name, contact details, titles, employers,
@@ -132,6 +144,48 @@ failed.
 Read the draft critically before using it. The checks catch unsupported
 numbers and inflated ownership; they do not judge whether the document is
 persuasive or complete. The review step that does is not built yet.
+
+## Apply for more than one job function
+
+Keep one profile. A **track** tailors the draft to a job function without
+changing any fact.
+
+| A track changes | A track never changes |
+|---|---|
+| The headline under your name | Job titles |
+| Which claims lead (by role lens) | Employers and dates |
+| Which key skills are listed first | Education and languages |
+| Whether role notes are shown | What any claim says |
+
+Tracks live under `tracks` in the profile. Each has:
+
+- `track_id`: the name you pass to `--track`;
+- `headline`: the line under your name, such as "Senior AI / ML Engineer";
+- `preferred_lens`: `engineering`, `product_ownership`, or
+  `product_management`. Claims with this role lens lead; the others stay
+  available as supporting points;
+- `key_skills`: recorded skills to list first;
+- `show_role_notes`: whether to print role notes next to titles.
+
+**When the work went beyond the title.** A position can carry a `role_note`,
+for example "AI product owner responsibilities". It is printed after the
+official title:
+
+```text
+Senior Data Scientist (AI product owner responsibilities), Example Motors (2023 to 2025)
+```
+
+The official title stays as it was, so it matches references and public
+profiles, and the note says what you did.
+
+**The same work, seen two ways.** One piece of work can have an engineering
+claim (what you built) and a product claim (what you decided and coordinated).
+Record them as separate claims with different role lenses, each with its own
+ownership level, and approve each one only if you could defend it in an
+interview.
+
+**Years of experience** are calculated from your employment dates, and a draft
+may state only those numbers. Time between jobs is not counted.
 
 ## Edit your profile
 
@@ -157,7 +211,7 @@ The profile is a JSON file you edit by hand for now.
 | `agent-career match REQUIREMENTS [--out FILE]` | Requirements to match report | Yes |
 | `agent-career claims` | List claims and approval status | No |
 | `agent-career approve ID [ID ...]` or `--all` | Approve claims as written | No |
-| `agent-career draft REQUIREMENTS MATCH --out-dir DIR` | Draft resume and cover letter | Yes |
+| `agent-career draft REQUIREMENTS MATCH --out-dir DIR [--track ID]` | Draft resume and cover letter | Yes |
 
 `match`, `claims`, `approve`, and `draft` read `data/private/profile.json`
 unless you pass `--profile`.
@@ -171,6 +225,7 @@ Set `AGENT_CAREER_MODEL` to use a different model, for example
 |---|---|---|
 | An error mentioning the API key or authentication | No key in `.env`, or the key is invalid | Add `ANTHROPIC_API_KEY` to `.env` in the project folder |
 | `No claim is approved for use` | The Writer only uses approved claims | Run `claims`, then `approve` |
+| `Unknown track ...` | The track is not defined in the profile | Use one of the listed tracks, or add it under `tracks` |
 | `Unknown claim IDs: [...]` | A typing mistake in an ID | Copy the ID from `claims` |
 | A long list of validation errors when running `match` or `draft` | The input file was not produced by this project's commands | Re-create it with `analyze-jd` or `match` |
 | `No draft was written` | The Writer broke a hard rule three times | Read the listed problems; often a claim is too thin for the job. Elaborate it or approve more claims |

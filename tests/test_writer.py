@@ -24,8 +24,12 @@ from agent_career.knowledge_base import (
     OwnershipLevel,
     Position,
     Project,
+    RoleLens,
     Skill,
+    Track,
     approve_claims,
+    experience_years,
+    get_track,
 )
 from agent_career.match import EvidenceMatrix, build_report
 from agent_career.writer import (
@@ -45,8 +49,15 @@ def make_profile() -> CareerProfile:
                 employment_id="example-motors",
                 employer="Example Motors",
                 start="2020-04",
+                end="2026-04",
                 positions=[
-                    Position(position_id="example-po", title="Product Owner", start="2023"),
+                    Position(
+                        position_id="example-po",
+                        title="Product Owner",
+                        start="2023",
+                        end="2026-04",
+                        role_note="also led the data team",
+                    ),
                     Position(
                         position_id="example-ds",
                         title="Data Scientist",
@@ -57,7 +68,25 @@ def make_profile() -> CareerProfile:
             )
         ],
         education=[Education(degree="MSc AI", institution="Example University", year="2018")],
-        skills=[Skill(name="Python", category="Technical")],
+        skills=[
+            Skill(name="Python", category="Technical"),
+            Skill(name="Roadmaps", category="Product"),
+        ],
+        tracks=[
+            Track(
+                track_id="product_owner",
+                headline="Data Product Owner",
+                preferred_lens=RoleLens.PRODUCT_OWNERSHIP,
+                key_skills=["Roadmaps"],
+            ),
+            Track(
+                track_id="engineering",
+                headline="Senior ML Engineer",
+                preferred_lens=RoleLens.ENGINEERING,
+                key_skills=["Python"],
+                show_role_notes=False,
+            ),
+        ],
         projects=[
             Project(
                 project_id="bid-warning",
@@ -77,6 +106,7 @@ def make_profile() -> CareerProfile:
                 position_id="example-po",
                 text="Own and prioritize the roadmap for pricing products.",
                 ownership_level=OwnershipLevel.OWNED,
+                role_lens=RoleLens.PRODUCT_OWNERSHIP,
             ),
             CareerClaim(
                 claim_id="po-workshops",
@@ -89,6 +119,7 @@ def make_profile() -> CareerProfile:
                 project_id="bid-warning",
                 text="Defined the warning threshold with the business.",
                 ownership_level=OwnershipLevel.OWNED,
+                role_lens=RoleLens.ENGINEERING,
             ),
             CareerClaim(
                 claim_id="ds-unapproved",
@@ -351,7 +382,68 @@ def test_rendering_adds_record_facts_the_model_did_not_write() -> None:
     letter = render_cover_letter(draft.cover_letter, profile)
 
     assert resume.startswith("# Sam Sample\nsam@example.com")
-    assert "### Product Owner, Example Motors (2023 to present)" in resume
+    assert "**Data Product Owner**" in resume
+    assert (
+        "### Product Owner (also led the data team), Example Motors (2023 to 2026-04)"
+        in resume
+    )
     assert "### Data Scientist, Example Motors (2020-04 to 2022)" in resume
     assert "- MSc AI, Example University (2018)" in resume
     assert letter.endswith("Sam Sample\n")
+
+
+def test_track_changes_headline_and_emphasis_but_not_titles() -> None:
+    profile = make_profile()
+    track = get_track(profile, "engineering")
+    draft = ApplicationDraft.model_validate(draft_payload())
+
+    resume = render_resume(draft.resume, profile, track)
+    facts = writer_facts(make_requirements(), make_report(profile), profile, track)
+    emphasis = {c["claim_id"]: c["emphasis"] for c in facts["approved_claims"]}
+
+    assert "**Senior ML Engineer**" in resume
+    assert "### Product Owner, Example Motors (2023 to 2026-04)" in resume
+    assert emphasis["warning-logic"] == "primary"
+    assert emphasis["po-roadmap"] == "secondary"
+    assert facts["track"]["key_skills"] == ["Python"]
+
+
+def test_unknown_track_lists_the_available_ones() -> None:
+    with pytest.raises(ValueError, match="Available: product_owner, engineering"):
+        get_track(make_profile(), "sales")
+
+
+def test_track_key_skills_must_be_recorded_skills() -> None:
+    profile_data = make_profile().model_dump()
+    profile_data["tracks"][0]["key_skills"] = ["Kubernetes"]
+
+    with pytest.raises(ValueError, match="key_skills"):
+        CareerProfile.model_validate(profile_data)
+
+
+def test_years_worked_are_calculated_and_gaps_are_not_counted() -> None:
+    profile = make_profile()
+    profile.employment.append(
+        Employment(
+            employment_id="earlier",
+            employer="Earlier Co",
+            start="2015-09",
+            end="2017-08",
+            positions=[
+                Position(position_id="earlier-1", title="Engineer", start="2015-09")
+            ],
+        )
+    )
+
+    # 2020-04 to 2026-04 is 72 months; 2015-09 to 2017-08 is 23 months.
+    assert experience_years(profile) == {"Example Motors": 6, "Earlier Co": 1, "total": 7}
+
+
+def test_years_worked_may_be_stated_only_as_years() -> None:
+    about_years = with_bullet(
+        "Own the pricing roadmap, drawing on 6 years at the company.", ["po-roadmap"]
+    )
+    not_about_years = with_bullet("Own the roadmap across 6 squads.", ["po-roadmap"])
+
+    assert rules(about_years) == []
+    assert rules(not_about_years) == ["unsupported_number"]
