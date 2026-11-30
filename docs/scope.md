@@ -326,11 +326,13 @@ side-by-side version comparison, and interview preparation.
 Acceptance criteria:
 
 - The resume and cover letter export as DOCX with contact details inserted.
+- They also export as a designed PDF from a fixed template that code fills
+  with the approved text.
 - Only an approved draft version can be exported.
 - The exported text is identical to the approved text.
 
-Open: the layout is a plain single-column document; no template or styling
-options yet.
+Open: one PDF design exists; no photo, and no choice of template yet. The
+DOCX layout is deliberately plain.
 
 ### S16. Export the traceability matrix (Built)
 

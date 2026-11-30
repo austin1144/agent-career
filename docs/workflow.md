@@ -50,7 +50,7 @@ flowchart TD
     VC -- a fact is missing --> Q[You answer a question<br/>and add it to the profile]
     Q --> P
     VC -- none --> H2[6. You approve the final version]
-    H2 --> E[7. Export DOCX and traceability matrix]
+    H2 --> E[7. Export PDF, DOCX and traceability matrix]
     E --> I[8. Interview preparation<br/>planned]
 ```
 
@@ -63,7 +63,7 @@ flowchart TD
 | 4. Draft | Writer (model) | Requirements, match report, approved claims | Resume and cover letter | Built |
 | 5. Review and revise | Critical Reviewer and Writer (models), loop run by code | Draft, requirements, cited claims | Findings, revised versions, questions for you | Built |
 | 6. Approve the final version | You | Draft and findings | Approval tied to the exact draft | Built |
-| 7. Export | Code | Approved version | DOCX resume and cover letter, traceability matrix | Built |
+| 7. Export | Code | Approved version | Designed PDF and plain DOCX resume and cover letter, traceability matrix | Built |
 | 8. Interview preparation | Interview Coach (model) | Approved version | Pitches, STAR stories, practice | Planned |
 
 "Built" means the code and its tests exist. The agents have so far been tested
@@ -108,8 +108,8 @@ Rules the record enforces:
 - An approval stores a fingerprint of the draft. If the draft changes, the
   approval no longer counts.
 - Export needs a current approval and a draft that still passes the code
-  checks. The exported DOCX files are built from the same blocks as the text
-  you approved, so the wording is identical.
+  checks. The PDF and DOCX files are filled by code with the text you
+  approved, so the wording is identical.
 - A step that fails leaves the state where it was and records the error, so
   the same step is retried on the next run.
 
@@ -188,6 +188,7 @@ Some content is never produced by a model at all. Code inserts it from the
 profile when the resume is rendered:
 
 - name and contact details;
+- the layout and design of the PDF, which is a fixed template;
 - the headline, taken from the chosen track;
 - job titles, employers, and dates;
 - education and languages.
@@ -262,4 +263,4 @@ manager is measured against.
 - Answers to the Reviewer's questions are added to the profile by hand.
 - A passed review is not an approval; you approve the draft yourself.
 - The browser interface approves claims but does not edit them yet.
-- The DOCX export is a plain single-column layout with no styling choices.
+- The designed PDF has one template. The DOCX export is deliberately plain.

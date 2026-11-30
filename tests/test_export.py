@@ -29,7 +29,7 @@ def approved_application(track_id: str | None = "product_owner"):
 def test_export_writes_documents_whose_text_is_the_approved_text(tmp_path) -> None:
     app, profile = approved_application()
 
-    resume, letter, matrix = export_application(app, profile, tmp_path)
+    *_, resume, letter, matrix = export_application(app, profile, tmp_path)
 
     draft = app.latest.draft
     track = get_track(profile, "product_owner")
@@ -144,8 +144,63 @@ def test_export_from_the_page(tmp_path, monkeypatch) -> None:
     store.save(app)
 
     at = AppTest.from_file(APP, default_timeout=30).run()
-    next(b for b in at.button if b.label == "Export as DOCX").click().run()
+    next(b for b in at.button if b.label == "Export PDF and DOCX").click().run()
 
     assert not at.exception
     assert store.load("acme-po").state is State.EXPORTED
-    assert (tmp_path / "applications" / "acme-po" / "export" / "resume.docx").exists()
+    exported = tmp_path / "applications" / "acme-po" / "export"
+    assert (exported / "resume.docx").exists()
+    assert (exported / "resume.pdf").exists()
+
+
+def pdf_text(path) -> str:
+    from pypdf import PdfReader
+
+    pages = [page.extract_text() for page in PdfReader(str(path)).pages]
+    return " ".join(" ".join(pages).split())
+
+
+def test_designed_pdf_carries_the_approved_text_and_record_facts(tmp_path) -> None:
+    app, profile = approved_application()
+
+    resume_file, letter_file, *_ = export_application(app, profile, tmp_path)
+
+    resume = pdf_text(resume_file)
+    draft = app.latest.draft
+    assert draft.resume.summary.text in resume
+    for section in draft.resume.sections:
+        for bullet in section.bullets:
+            assert bullet.text in resume
+    assert "SAM SAMPLE" in resume
+    assert "DATA PRODUCT OWNER" in resume  # the track's headline
+    assert "also led the data team" in resume  # the role note, beside the title
+    assert "Apr 2020" in resume
+    assert "MSc AI" in resume
+    # Headings must extract as words, or resume parsers cannot read the sections.
+    for heading in ("PROFILE", "WORK EXPERIENCE", "SKILLS", "EDUCATION"):
+        assert heading in resume
+
+    letter = pdf_text(letter_file)
+    for paragraph in draft.cover_letter.paragraphs:
+        assert paragraph.text in letter
+
+
+def test_dates_are_formatted_for_reading() -> None:
+    from agent_career.workflow.pdf import pretty_period
+
+    assert pretty_period("2020-04", "2022") == "Apr 2020 – 2022"
+    assert pretty_period("2023", None) == "2023 – Present"
+    assert pretty_period("2026", "2026") == "2026"
+
+
+def test_engineering_track_hides_the_role_note_in_the_pdf() -> None:
+    from agent_career.workflow.pdf import resume_data
+
+    app, profile = approved_application("engineering")
+    track = get_track(profile, "engineering")
+
+    data = resume_data(app.latest.draft.resume, profile, track)
+
+    assert data["headline"] == "Senior ML Engineer"
+    assert all(p["note"] is None for job in data["employment"] for p in job["positions"])
+    assert data["key_skills"] == ["Python"]

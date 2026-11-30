@@ -405,6 +405,10 @@ def resume_blocks(
         add("heading", "Education")
         for entry in profile.education:
             add("bullet", f"{entry.degree}, {entry.institution} ({entry.year})")
+    if profile.training:
+        add("heading", "Training")
+        for entry in profile.training:
+            add("bullet", f"{entry.name} ({entry.year})")
     if profile.languages:
         add("heading", "Languages")
         for language in profile.languages:

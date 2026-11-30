@@ -251,14 +251,18 @@ def actions(app: Application, profile: CareerProfile, store: ApplicationStore) -
         )
 
 
-DOCX_TYPE = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+MIME_TYPES = {
+    ".pdf": "application/pdf",
+    ".docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    ".csv": "text/csv",
+}
 
 
 def export_section(app: Application, profile: CareerProfile, store: ApplicationStore) -> None:
     if app.state not in (State.APPROVED, State.EXPORTED):
         return
     folder = store.folder / app.application_id / "export"
-    label = "Export again" if app.state is State.EXPORTED else "Export as DOCX"
+    label = "Export again" if app.state is State.EXPORTED else "Export PDF and DOCX"
     if st.button(label):
         try:
             export_application(app, profile, folder)
@@ -268,15 +272,15 @@ def export_section(app: Application, profile: CareerProfile, store: ApplicationS
             st.error(str(error))
     if app.state is State.EXPORTED and app.exports:
         st.success(f"Exported version {app.exports[-1].version}. Files are in {folder}.")
-        columns = st.columns(3)
-        for column, name in zip(columns, app.exports[-1].files, strict=False):
+        names = app.exports[-1].files
+        for column, name in zip(st.columns(len(names)), names, strict=True):
             path = folder / name
             if path.exists():
                 column.download_button(
-                    f"Download {name}",
+                    name,
                     data=path.read_bytes(),
                     file_name=f"{app.application_id}-{name}",
-                    mime=DOCX_TYPE if name.endswith(".docx") else "text/csv",
+                    mime=MIME_TYPES[path.suffix],
                 )
 
 

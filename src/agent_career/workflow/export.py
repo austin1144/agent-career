@@ -23,6 +23,7 @@ from agent_career.schemas.draft import (
     resume_blocks,
 )
 from agent_career.schemas.knowledge_base import CareerProfile, get_track
+from agent_career.workflow.pdf import cover_letter_pdf, resume_pdf
 
 TRACEABILITY_COLUMNS = [
     "requirement_id",
@@ -159,7 +160,8 @@ def export_application(
     folder: Path,
     now: datetime | None = None,
 ) -> list[Path]:
-    """Write the approved resume, cover letter and traceability matrix to `folder`.
+    """Write the approved resume and cover letter, as designed PDF and plain DOCX,
+    and the traceability matrix, to `folder`.
 
     Refused unless the latest draft carries a current approval and still passes
     the code checks against the profile as it is today.
@@ -183,17 +185,20 @@ def export_application(
     track = get_track(profile, app.track_id) if app.track_id else None
     draft = app.latest.draft
     folder.mkdir(parents=True, exist_ok=True)
+    resume_file, letter_file = folder / "resume.pdf", folder / "cover_letter.pdf"
     resume, letter, matrix = (
         folder / "resume.docx",
         folder / "cover_letter.docx",
         folder / "traceability.csv",
     )
+    resume_file.write_bytes(resume_pdf(draft.resume, profile, track))
+    letter_file.write_bytes(cover_letter_pdf(draft.cover_letter, profile, track))
     build_docx(resume_blocks(draft.resume, profile, track)).save(str(resume))
     build_docx(cover_letter_blocks(draft.cover_letter, profile)).save(str(letter))
     matrix.write_text(traceability_csv(traceability_rows(app, profile)), encoding="utf-8")
 
     at = now or datetime.now(UTC)
-    files = [resume, letter, matrix]
+    files = [resume_file, letter_file, resume, letter, matrix]
     app.exports.append(
         Export(
             version=app.latest.version,

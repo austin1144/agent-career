@@ -68,8 +68,8 @@ A typical session:
 5. If the review asks you questions, add the facts to your profile, approve
    them, and click **Start again from the match**.
 6. When you are satisfied, click **Approve this draft**.
-7. Click **Export as DOCX**, then use the download buttons for the resume,
-   the cover letter, and the traceability matrix.
+7. Click **Export PDF and DOCX**, then use the download buttons for the
+   designed PDFs, the plain DOCX files, and the traceability matrix.
 
 The **Traceability** tab shows, at any time after the match, each requirement
 with the claims that support it, their evidence, and the lines of the draft
@@ -91,7 +91,7 @@ Everything personal lives under `data/private/`, which is excluded from Git.
 | `data/private/profile.json` | Your career profile | You, by editing the file |
 | `data/private/applications/<name>.json` | The saved record of one application: posting, requirements, match, every draft version, reviews, approval | `new`, `run`, and the browser interface |
 | `data/private/applications/<name>/` | The latest draft as Markdown, for reading | `run` |
-| `data/private/applications/<name>/export/` | `resume.docx`, `cover_letter.docx`, `traceability.csv` | `export` and the browser interface |
+| `data/private/applications/<name>/export/` | `resume.pdf`, `cover_letter.pdf`, `resume.docx`, `cover_letter.docx`, `traceability.csv` | `export` and the browser interface |
 | `data/private/run_log.jsonl` | One line per agent run and step | `run` and the browser interface |
 | `data/private/jobs/<name>.txt` | A job posting, pasted as plain text | You |
 | `data/private/jobs/<name>.requirements.json` | The analysed requirements | `analyze-jd` |
@@ -124,7 +124,7 @@ Run it again after you have acted; it continues from where it stopped.
 |---|---|
 | `agent-career status` | See every application and what each is waiting for |
 | `agent-career approve-draft acme-po` | Approve the latest reviewed draft, exactly as it is |
-| `agent-career export acme-po` | Write the approved resume and cover letter as DOCX, plus the traceability matrix |
+| `agent-career export acme-po` | Write the approved resume and cover letter as designed PDF and plain DOCX, plus the traceability matrix |
 | `agent-career restart acme-po` | Match and draft again after you changed your profile |
 | `agent-career reject acme-po` | Close an application you will not pursue |
 
@@ -137,10 +137,13 @@ What `run` waits for:
   refused if the draft no longer passes the code checks, and it stops applying
   if the draft changes afterwards.
 
-**Export** writes three files to `data/private/applications/<name>/export/`:
+**Export** writes five files to `data/private/applications/<name>/export/`:
 
-- `resume.docx` and `cover_letter.docx`: plain single-column documents with
-  exactly the approved text.
+- `resume.pdf` and `cover_letter.pdf`: the designed versions, for sending to
+  people.
+- `resume.docx` and `cover_letter.docx`: plain single-column versions, for
+  upload portals, which often misread designed layouts.
+- All four carry exactly the approved text.
 - `traceability.csv`: one row per requirement and supporting claim, with the
   claim's evidence and the lines of the document that use it. A requirement
   with no claim is a row marked `gap`.
@@ -320,6 +323,25 @@ interview.
 **Years of experience** are calculated from your employment dates, and a draft
 may state only those numbers. Time between jobs is not counted.
 
+## Change the PDF design
+
+The designed PDF is produced with Typst from three template files in
+`src/agent_career/templates/`:
+
+| File | What it controls |
+|---|---|
+| `theme.typ` | Colours, font, the header band, section headings, date labels |
+| `resume.typ` | The resume layout: sidebar and work experience |
+| `cover_letter.typ` | The cover letter layout |
+
+To change the look, edit these files; the colours are named at the top of
+`theme.typ`. The template receives the approved text as data and only decides
+how it looks, so a design change cannot alter what the resume says. The font,
+Fira Sans, is bundled in `templates/fonts/` under the SIL Open Font License.
+
+Keep letter-spacing on headings small. Wide spacing makes the PDF's text read
+as separate letters to resume-parsing software.
+
 ## Edit your profile
 
 The profile is a JSON file you edit by hand for now.
@@ -344,7 +366,7 @@ The profile is a JSON file you edit by hand for now.
 | `agent-career run NAME` | Carry it forward until it needs you | Yes |
 | `agent-career status [NAME]` | Show where applications stand | No |
 | `agent-career approve-draft NAME` | Approve the latest reviewed draft | No |
-| `agent-career export NAME` | Export DOCX documents and the traceability matrix | No |
+| `agent-career export NAME` | Export PDF and DOCX documents and the traceability matrix | No |
 | `agent-career restart NAME` | Match and draft again | No |
 | `agent-career reject NAME` | Close an application | No |
 | `agent-career analyze-jd FILE --title TITLE [--out FILE]` | Job posting to requirements | Yes |
