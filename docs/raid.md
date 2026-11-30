@@ -32,7 +32,7 @@ Likelihood and impact use Low, Medium, High.
 |---|---|---|---|
 | A1 | A separately billed Claude API key is available; the Max plan does not cover API calls. | No agent can run. | Before S6 |
 | A2 | The profile is small enough to search with simple tools; retrieval is needed only for evidence documents. | S6 needs retrieval over claims as well. | During S6 |
-| A3 | One user on one machine; no accounts or access control needed. | Epic 5 needs identity and permissions. | Under review: the owner asked on 2026-11-30 for user and role control; what that covers is being clarified before it enters the backlog |
+| A3 | One user on one machine; no accounts or access control needed. Applying for several job functions is handled by tracks (S7), not by accounts. Confirmed by the owner on 2026-11-30. | Epic 5 needs identity and permissions. | Confirmed |
 | A4 | Self-reported evidence is acceptable when it is labelled as such. | Many claims become unusable until documents are found. | During S3 |
 | A5 | The owner may lawfully keep and use the evidence documents added to the library. | Evidence library is limited to the owner's own notes. | Before S5 |
 | A6 | Output is in English only. Confirmed by the owner on 2026-11-30. | Prompts and checks (ownership verbs, estimate wording) need other languages. | Confirmed |
