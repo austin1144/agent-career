@@ -4,8 +4,8 @@ from enum import StrEnum
 
 from pydantic import Field, model_validator
 
-from agent_career.job import JobRequirements, Priority
-from agent_career.knowledge_base import (
+from agent_career.schemas.job import JobRequirements, Priority
+from agent_career.schemas.knowledge_base import (
     CareerProfile,
     ClaimDepth,
     Record,

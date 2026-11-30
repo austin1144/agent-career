@@ -9,14 +9,14 @@ from enum import StrEnum
 
 from pydantic import Field, model_validator
 
-from agent_career.draft import (
+from agent_career.schemas.draft import (
     ApplicationDraft,
     DraftProblem,
     draft_items,
     draft_problems,
 )
-from agent_career.job import JobRequirements
-from agent_career.knowledge_base import CareerProfile, Record
+from agent_career.schemas.job import JobRequirements
+from agent_career.schemas.knowledge_base import CareerProfile, Record
 
 MAX_REVISIONS = 2
 

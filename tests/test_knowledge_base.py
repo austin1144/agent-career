@@ -3,7 +3,7 @@ import json
 import pytest
 from pydantic import ValidationError
 
-from agent_career.knowledge_base import (
+from agent_career.schemas.knowledge_base import (
     CareerClaim,
     CareerProfile,
     ClaimDepth,

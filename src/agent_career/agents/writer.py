@@ -12,18 +12,18 @@ from dataclasses import dataclass
 from pydantic_ai import Agent, ModelRetry, NativeOutput, RunContext
 from pydantic_ai.models import Model
 
-from agent_career import profile_tools
-from agent_career.draft import ApplicationDraft, draft_items, draft_problems
-from agent_career.jd_analyst import DEFAULT_MODEL
-from agent_career.job import JobRequirements
-from agent_career.knowledge_base import (
+from agent_career.agents import profile_tools
+from agent_career.agents.jd_analyst import DEFAULT_MODEL
+from agent_career.schemas.draft import ApplicationDraft, draft_items, draft_problems
+from agent_career.schemas.job import JobRequirements
+from agent_career.schemas.knowledge_base import (
     CareerClaim,
     CareerProfile,
     ImpactStatus,
     Track,
     experience_years,
 )
-from agent_career.match import EvidenceMatchReport
+from agent_career.schemas.match import EvidenceMatchReport
 
 PROMPT_VERSION = "writer-v3"
 

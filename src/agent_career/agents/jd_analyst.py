@@ -10,7 +10,10 @@ from dataclasses import dataclass
 from pydantic_ai import Agent, ModelRetry, NativeOutput, RunContext
 from pydantic_ai.models import Model
 
-from agent_career.job import JobRequirements, requirements_with_unsupported_quotes
+from agent_career.schemas.job import (
+    JobRequirements,
+    requirements_with_unsupported_quotes,
+)
 
 DEFAULT_MODEL = "anthropic:claude-opus-5-5"
 PROMPT_VERSION = "jd-analyst-v1"

@@ -5,7 +5,12 @@ Nothing here returns contact details, and nothing changes the profile.
 
 import re
 
-from agent_career.knowledge_base import CareerClaim, CareerProfile, Employment, Position
+from agent_career.schemas.knowledge_base import (
+    CareerClaim,
+    CareerProfile,
+    Employment,
+    Position,
+)
 
 _STOP_WORDS = frozenset(
     {

@@ -4,15 +4,20 @@ import pytest
 from pydantic_ai.messages import ModelMessage, ModelResponse, TextPart
 from pydantic_ai.models.function import AgentInfo, FunctionModel
 
-from agent_career.draft import (
+from agent_career.agents.writer import (
+    NoApprovedClaimsError,
+    write_application,
+    writer_facts,
+)
+from agent_career.schemas.draft import (
     ApplicationDraft,
     draft_problems,
     numbers_in,
     render_cover_letter,
     render_resume,
 )
-from agent_career.job import JobRequirements
-from agent_career.knowledge_base import (
+from agent_career.schemas.job import JobRequirements
+from agent_career.schemas.knowledge_base import (
     CareerClaim,
     CareerProfile,
     ContactInfo,
@@ -31,12 +36,7 @@ from agent_career.knowledge_base import (
     experience_years,
     get_track,
 )
-from agent_career.match import EvidenceMatrix, build_report
-from agent_career.writer import (
-    NoApprovedClaimsError,
-    write_application,
-    writer_facts,
-)
+from agent_career.schemas.match import EvidenceMatrix, build_report
 
 
 def make_profile() -> CareerProfile:

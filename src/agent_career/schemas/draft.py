@@ -8,7 +8,7 @@ import re
 
 from pydantic import Field
 
-from agent_career.knowledge_base import (
+from agent_career.schemas.knowledge_base import (
     CareerClaim,
     CareerProfile,
     ImpactStatus,

@@ -12,12 +12,12 @@ from dataclasses import dataclass
 from pydantic_ai import Agent, ModelRetry, NativeOutput, RunContext
 from pydantic_ai.models import Model
 
-from agent_career.draft import ApplicationDraft, draft_items
-from agent_career.jd_analyst import DEFAULT_MODEL
-from agent_career.job import JobRequirements
-from agent_career.knowledge_base import CareerProfile, Track
-from agent_career.review import Review, review_problems
-from agent_career.writer import claim_facts
+from agent_career.agents.jd_analyst import DEFAULT_MODEL
+from agent_career.agents.writer import claim_facts
+from agent_career.schemas.draft import ApplicationDraft, draft_items
+from agent_career.schemas.job import JobRequirements
+from agent_career.schemas.knowledge_base import CareerProfile, Track
+from agent_career.schemas.review import Review, review_problems
 
 PROMPT_VERSION = "reviewer-v1"
 

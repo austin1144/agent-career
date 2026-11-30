@@ -11,16 +11,16 @@ from test_writer import (
     with_bullet,
 )
 
-from agent_career.draft import ApplicationDraft
-from agent_career.review import (
+from agent_career.agents.reviewer import review_draft, reviewer_facts
+from agent_career.agents.writer import write_application
+from agent_career.schemas.draft import ApplicationDraft
+from agent_career.schemas.review import (
     Finding,
     Outcome,
     Review,
     review_and_revise,
     review_problems,
 )
-from agent_career.reviewer import review_draft, reviewer_facts
-from agent_career.writer import write_application
 
 BULLET_1 = "resume section example-po, bullet 1"
 
