@@ -13,6 +13,7 @@ from pydantic_ai import Agent, ModelRetry, NativeOutput, RunContext
 from pydantic_ai.models import Model
 
 from agent_career.agents.jd_analyst import DEFAULT_MODEL
+from agent_career.agents.runs import record_run
 from agent_career.agents.writer import claim_facts
 from agent_career.schemas.draft import ApplicationDraft, draft_items
 from agent_career.schemas.job import JobRequirements
@@ -140,4 +141,5 @@ def review_draft(
         deps=ReviewerDeps(draft=draft, requirements=requirements),
         model=chosen_model,
     )
+    record_run("critical_reviewer", PROMPT_VERSION, result)
     return result.output

@@ -10,6 +10,7 @@ from dataclasses import dataclass
 from pydantic_ai import Agent, ModelRetry, NativeOutput, RunContext
 from pydantic_ai.models import Model
 
+from agent_career.agents.runs import record_run
 from agent_career.schemas.job import (
     JobRequirements,
     requirements_with_unsupported_quotes,
@@ -83,4 +84,5 @@ def build_prompt(jd: JDInput) -> str:
 def analyze_jd(jd: JDInput, model: Model | str | None = None) -> JobRequirements:
     chosen_model = model or os.environ.get("AGENT_CAREER_MODEL", DEFAULT_MODEL)
     result = jd_analyst.run_sync(build_prompt(jd), deps=jd, model=chosen_model)
+    record_run("jd_analyst", PROMPT_VERSION, result)
     return result.output

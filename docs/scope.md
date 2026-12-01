@@ -99,8 +99,9 @@ Acceptance criteria:
 - Only approved claims are offered to the Writer.
 - The profile version increases on every approved change.
 
-Open: claims are edited by hand in the JSON file until the interface exists
-(S14); the Writer gate is in place.
+Open: only wording, ownership level, and role lens can be edited in the
+interface; adding a claim, and changing metrics or evidence, is still done in
+the JSON file.
 
 ## Epic 2: Job description analysis
 
@@ -247,7 +248,7 @@ side-by-side view until the interface exists (S14).
 
 ## Epic 5: Workflow and approval
 
-### S11. Track each application as a saved record (To do)
+### S11. Track each application as a saved record (Built)
 
 As the candidate, I want each application saved with its state so that I can
 stop and continue days later.
@@ -256,12 +257,17 @@ Acceptance criteria:
 
 - An application record holds the job description, the profile version, the
   requirements, the match matrix, drafts, findings, and approvals.
-- States are: profile ready, JD analysed, evidence matched, drafted, reviewed,
-  approved, exported, plus needs clarification, rejected, and failed.
+- States are: new, JD analysed, evidence matched, drafted, reviewed, needs
+  clarification, approved, and rejected. and exported.
+- A step that fails leaves the state unchanged and records the error, so the
+  step can be retried. (This replaces a separate "failed" state.)
 - Only allowed transitions are possible; an invalid one raises an error.
 - Reloading the application restores it exactly.
+- One command carries an application forward until it needs the candidate.
 
-### S12. Record approvals and runs (To do)
+Open: not yet run against a real model.
+
+### S12. Record approvals and runs (Built)
 
 As the candidate, I want a record of what was approved and how each output was
 produced so that any document can be explained later.
@@ -273,6 +279,9 @@ Acceptance criteria:
   output record IDs, check results, and token counts.
 - The log contains IDs, not the text of claims or contact details.
 - Export is blocked unless the exact draft version has an approval.
+
+Open: the log records
+application, draft, and profile versions, not individual claim IDs.
 
 ## Epic 6: Evaluation
 
@@ -296,7 +305,7 @@ Acceptance criteria:
 
 ## Epic 7: Interface and export
 
-### S14. Use the tool in a browser (To do)
+### S14. Use the tool in a browser (Built, first version)
 
 As the candidate, I want a simple interface so that I do not need the command
 line.
@@ -309,15 +318,24 @@ Acceptance criteria:
   answer clarification questions, compare versions, and approve.
 - Selecting any bullet shows the claims and evidence behind it.
 
-### S15. Export approved documents (To do)
+Open: three pages exist (applications, career profile, run log). Not yet in
+the page: adding claims, answering clarification questions in place,
+side-by-side version comparison, and interview preparation.
+
+### S15. Export approved documents (Built)
 
 Acceptance criteria:
 
 - The resume and cover letter export as DOCX with contact details inserted.
+- They also export as a designed PDF from a fixed template that code fills
+  with the approved text.
 - Only an approved draft version can be exported.
 - The exported text is identical to the approved text.
 
-### S16. Export the traceability matrix (To do)
+Open: one PDF design exists; no photo, and no choice of template yet. The
+DOCX layout is deliberately plain.
+
+### S16. Export the traceability matrix (Built)
 
 As the candidate, I want one table from requirement to evidence so that I can
 defend every line in an interview.
@@ -329,6 +347,9 @@ Acceptance criteria:
 - Every factual sentence in the approved document appears in a row.
 - Gaps appear as rows with no claim.
 - The matrix exports as CSV.
+
+Open: "every factual sentence" is met per place in the draft (a bullet or
+paragraph), not per sentence within it.
 
 ## Epic 8: Interview preparation
 

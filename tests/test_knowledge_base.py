@@ -215,3 +215,44 @@ def test_approval_flag_without_a_matching_hash_is_ignored() -> None:
 def test_approving_an_unknown_claim_fails() -> None:
     with pytest.raises(ValueError, match="Unknown claim IDs"):
         approve_claims(make_profile(), ["missing"])
+
+
+def test_editing_a_claim_removes_approval_and_bumps_the_version() -> None:
+    from agent_career.schemas.knowledge_base import edit_claim
+
+    profile = make_profile()
+    approve_claims(profile, ["model-1"])
+    version = profile.version
+
+    assert edit_claim(profile, "model-1", text="  Built the model components.  ") is True
+
+    claim = profile.claims[0]
+    assert claim.text == "Built the model components."
+    assert claim.approved_for_use is False
+    assert profile.version == version + 1
+    assert edit_claim(profile, "model-1", text="Built the model components.") is False
+    assert profile.version == version + 1
+
+
+def test_editing_rejects_empty_text_and_unknown_claims() -> None:
+    from agent_career.schemas.knowledge_base import edit_claim
+
+    profile = make_profile()
+    with pytest.raises(ValueError, match="cannot be empty"):
+        edit_claim(profile, "model-1", text="   ")
+    with pytest.raises(ValueError, match="Unknown claim ID"):
+        edit_claim(profile, "missing", text="Something.")
+
+
+def test_saving_a_new_version_keeps_the_one_it_replaced(tmp_path) -> None:
+    path = tmp_path / "profile.json"
+    profile = make_profile()
+    save_profile(profile, path)
+    assert not (tmp_path / "profile_history").exists()
+
+    approve_claims(profile, ["model-1"])
+    save_profile(profile, path)
+
+    kept = tmp_path / "profile_history" / "profile.v1.json"
+    assert load_profile(kept).claims[0].approved_for_use is False
+    assert load_profile(path).version == 2
